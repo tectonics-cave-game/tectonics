@@ -35,7 +35,7 @@ public class GameInstance {
         Engine engine = new Engine();
         Entity player = new Entity();
         ControllableComponent controllableComponent = new ControllableComponent();
-        player.add(new PositionComponent(0.0f, 0.0f));
+        player.add(new PositionComponent(10.0f, 10.0f));
         player.add(controllableComponent);
         PlayerInputProcessor playerInputProcessor =
             new PlayerInputProcessor(controllableComponent);

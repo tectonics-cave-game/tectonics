@@ -13,7 +13,6 @@ public class GameScreen implements Screen {
     private Texture playerTexture;
     private Sprite playerSprite;
     private SpriteBatch spriteBatch;
-    private float x, y;
 
     /**
      *
@@ -29,9 +28,8 @@ public class GameScreen implements Screen {
         Gdx.input.setInputProcessor(instance.getInputProcessor());
         playerTexture = new Texture("player/snake.png");
         playerSprite = new Sprite(playerTexture, 512, 512);
-        x = 10.0f;
-        y = 10.0f;
-        playerSprite.setPosition(x, y);
+        var playerPosition = instance.getPlayer().getComponent(PositionComponent.class);
+        playerSprite.setPosition(playerPosition.x, playerPosition.y);
         spriteBatch = new SpriteBatch();
     }
 
@@ -40,14 +38,12 @@ public class GameScreen implements Screen {
         // Draw your screen here. "delta" is the time since last render in seconds.
         var playerControllable = instance.getPlayer().getComponent(ControllableComponent.class);
         var playerPosition = instance.getPlayer().getComponent(PositionComponent.class);
-        playerPosition.x += playerControllable.getMovingX() * delta;
-        playerPosition.y += playerControllable.getMovingY() * delta;
-        System.out.println(playerPosition.x + " " + playerPosition.y);
+        playerPosition.x += 100.0f * playerControllable.getMovingX() * delta;
+        // Negative because downwards is positive.
+        playerPosition.y += -100.0f * playerControllable.getMovingY() * delta;
         ScreenUtils.clear(Color.DARK_GRAY);
 
-        x += delta;
-        y += delta;
-        playerSprite.setPosition(x, y);
+        playerSprite.setPosition(playerPosition.x, playerPosition.y);
 
         spriteBatch.begin();
         playerSprite.draw(spriteBatch);
