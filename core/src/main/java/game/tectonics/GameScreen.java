@@ -2,10 +2,18 @@ package game.tectonics;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.*;
+import com.badlogic.gdx.utils.ScreenUtils;
 
 /** First screen of the application. Displayed after the application is created. */
 public class GameScreen implements Screen {
+
     private GameInstance instance;
+    private Texture playerTexture;
+    private Sprite playerSprite;
+    private SpriteBatch spriteBatch;
+    private float x, y;
 
     /**
      *
@@ -19,6 +27,12 @@ public class GameScreen implements Screen {
     public void show() {
         // Prepare your screen here.
         Gdx.input.setInputProcessor(instance.getInputProcessor());
+        playerTexture = new Texture("player/snake.png");
+        playerSprite = new Sprite(playerTexture, 512, 512);
+        x = 10.0f;
+        y = 10.0f;
+        playerSprite.setPosition(x, y);
+        spriteBatch = new SpriteBatch();
     }
 
     @Override
@@ -29,6 +43,15 @@ public class GameScreen implements Screen {
         playerPosition.x += playerControllable.getMovingX() * delta;
         playerPosition.y += playerControllable.getMovingY() * delta;
         System.out.println(playerPosition.x + " " + playerPosition.y);
+        ScreenUtils.clear(Color.DARK_GRAY);
+
+        x += delta;
+        y += delta;
+        playerSprite.setPosition(x, y);
+
+        spriteBatch.begin();
+        playerSprite.draw(spriteBatch);
+        spriteBatch.end();
     }
 
     @Override
