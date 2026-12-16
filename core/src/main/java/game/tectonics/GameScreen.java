@@ -1,17 +1,34 @@
 package game.tectonics;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 
 /** First screen of the application. Displayed after the application is created. */
-public class FirstScreen implements Screen {
+public class GameScreen implements Screen {
+    private GameInstance instance;
+
+    /**
+     *
+     * @param instance Must be non-null.
+     */
+    public GameScreen(GameInstance instance) {
+        this.instance = instance;
+    }
+
     @Override
     public void show() {
         // Prepare your screen here.
+        Gdx.input.setInputProcessor(instance.getInputProcessor());
     }
 
     @Override
     public void render(float delta) {
         // Draw your screen here. "delta" is the time since last render in seconds.
+        var playerControllable = instance.getPlayer().getComponent(ControllableComponent.class);
+        var playerPosition = instance.getPlayer().getComponent(PositionComponent.class);
+        playerPosition.x += playerControllable.getMovingX() * delta;
+        playerPosition.y += playerControllable.getMovingY() * delta;
+        System.out.println(playerPosition.x + " " + playerPosition.y);
     }
 
     @Override
