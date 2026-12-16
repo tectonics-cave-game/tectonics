@@ -1,17 +1,41 @@
 package game.tectonics;
 
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.*;
+import com.badlogic.gdx.utils.ScreenUtils;
 
 /** First screen of the application. Displayed after the application is created. */
-public class FirstScreen implements Screen {
+public class GameScreen implements Screen {
+
+    private Texture playerTexture;
+    private Sprite playerSprite;
+    private SpriteBatch spriteBatch;
+    private float x, y;
+
     @Override
     public void show() {
         // Prepare your screen here.
+        playerTexture = new Texture("player/snake.png");
+        playerSprite = new Sprite(playerTexture, 512, 512);
+        x = 10.0f;
+        y = 10.0f;
+        playerSprite.setPosition(x, y);
+        spriteBatch = new SpriteBatch();
     }
 
     @Override
     public void render(float delta) {
         // Draw your screen here. "delta" is the time since last render in seconds.
+        ScreenUtils.clear(Color.DARK_GRAY);
+        
+        x += delta;
+        y += delta;
+        playerSprite.setPosition(x, y);
+
+        spriteBatch.begin();
+        playerSprite.draw(spriteBatch);
+        spriteBatch.end();
     }
 
     @Override
