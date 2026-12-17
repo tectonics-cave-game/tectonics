@@ -4,19 +4,20 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.*;
+import com.badlogic.gdx.maps.MapRenderer;
+import com.badlogic.gdx.maps.tiled.renderers.OrthoCachedTiledMapRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
 /** First screen of the application. Displayed after the application is created. */
 public class GameScreen implements Screen {
-
-    private GameInstance instance;
+    private final GameInstance instance;
     private Texture playerTexture;
     private Sprite playerSprite;
     private SpriteBatch spriteBatch;
     private FitViewport viewport;
-    private Camera camera;
-
+    private OrthographicCamera camera;
+    private Cavern cavern;
 
     /**
      *
@@ -38,7 +39,8 @@ public class GameScreen implements Screen {
 
         spriteBatch = new SpriteBatch();
 
-        camera = new PerspectiveCamera();
+        camera = new OrthographicCamera();
+        camera.setToOrtho(false, 1280, 720);
         viewport = new FitViewport(1280, 720, camera);
     }
 
@@ -51,6 +53,10 @@ public class GameScreen implements Screen {
         // Negative because downwards is positive.
         playerPosition.y += -100.0f * playerControllable.getMovingY() * delta;
         ScreenUtils.clear(Color.BLACK);
+
+        MapRenderer mapRenderer = new OrthoCachedTiledMapRenderer(instance.getCavern().getTiledMap(), 2);
+        mapRenderer.setView(camera);
+        mapRenderer.render();
 
         playerSprite.setPosition(playerPosition.x, playerPosition.y);
 
