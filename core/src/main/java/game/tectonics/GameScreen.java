@@ -83,6 +83,7 @@ public class GameScreen implements Screen {
         delta = Math.min(delta, 0.25f);
         // logic
         instance.update(delta);
+        updateAnimations(delta);
         updateControllableSpriteFacing();
 
         // drawing
@@ -94,6 +95,22 @@ public class GameScreen implements Screen {
         renderVisibleEntities();
         spriteBatch.end();
         renderPhysicsDebugging();
+    }
+
+    /** advance animation timers for all animated entities. */
+    private void updateAnimations(float delta) {
+        for (Entity entity : instance.getEngine().getEntitiesFor(Mapper.animatedFamily)) {
+            var anim = Mapper.animated.get(entity);
+            anim.update(delta);
+            var vis = Mapper.visible.get(entity);
+            TextureRegion frame = anim.getCurrentFrame();
+            if (!(frame instanceof TextureAtlas.AtlasRegion)) {
+                boolean flipX = vis.sprite().isFlipX();
+                boolean flipY = vis.sprite().isFlipY();
+                vis.sprite().setRegion(frame);
+                vis.sprite().setFlip(flipX, flipY);
+            }
+        }
     }
 
     /** make controllable sprites face the direction that they're trying to move. */
@@ -115,11 +132,52 @@ public class GameScreen implements Screen {
         for (Entity entity : instance.getEngine().getEntitiesFor(Mapper.visibleFamily)) {
             var pos = Mapper.position.get(entity);
             var vis = Mapper.visible.get(entity);
+            var sprite = vis.sprite();
             // Entity coordinates are given by the center of the entity, but sprite coordinates are given
             // by the lower-left corner. We offset the position before drawing.
-            vis.sprite().setPosition(pos.x - vis.sprite().getWidth() / 2f, pos.y - vis.sprite().getHeight() / 2f);
-            vis.sprite().draw(spriteBatch);
+            float left = pos.x - sprite.getWidth() / 2f;
+            float bottom = pos.y - sprite.getHeight() / 2f;
+            var anim = Mapper.animated.get(entity);
+            if (anim != null && anim.getCurrentFrame() instanceof TextureAtlas.AtlasRegion region) {
+                drawAtlasRegion(region, left, bottom, sprite.getWidth(), sprite.getHeight(),
+                    sprite.isFlipX(), sprite.isFlipY());
+            } else {
+                sprite.setPosition(left, bottom);
+                sprite.draw(spriteBatch);
+            }
         }
+    }
+
+    /** draw a trimmed AtlasRegion preserving its original frame bounds and flip state. */
+    private void drawAtlasRegion(
+        TextureAtlas.AtlasRegion region,
+        float left,
+        float bottom,
+        float width,
+        float height,
+        boolean flipX,
+        boolean flipY
+    ) {
+        float scaleX = width / region.originalWidth;
+        float scaleY = height / region.originalHeight;
+        float drawWidth = region.packedWidth * scaleX;
+        float drawHeight = region.packedHeight * scaleY;
+        float offsetX = (flipX
+            ? region.originalWidth - region.offsetX - region.packedWidth
+            : region.offsetX) * scaleX;
+        float offsetY = (flipY
+            ? region.originalHeight - region.offsetY - region.packedHeight
+            : region.offsetY) * scaleY;
+
+        float drawX = flipX ? left + offsetX + drawWidth : left + offsetX;
+        float drawY = flipY ? bottom + offsetY + drawHeight : bottom + offsetY;
+        spriteBatch.draw(
+            region,
+            drawX,
+            drawY,
+            flipX ? -drawWidth : drawWidth,
+            flipY ? -drawHeight : drawHeight
+        );
     }
 
     /** render the tile map of the current cavern. */

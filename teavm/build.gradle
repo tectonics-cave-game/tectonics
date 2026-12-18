@@ -61,6 +61,10 @@ gdxTeaVM {
   }
 }
 
+tasks.matching { it.name.startsWith('gdx_teavm_') }.configureEach {
+  dependsOn(rootProject.tasks.named('generateAssetList'))
+}
+
 // For backwards compatibility with the earlier run and build tasks.
 tasks.register("run"){
   dependsOn("gdx_teavm_web_wasm_release_run")

@@ -73,6 +73,8 @@ public class GameInstance {
         EntityBuilder entityBuilder = new EntityBuilder(engine, assets);
         // starting position chosen arbitrarily; should be decided by starting room.
         Entity player = entityBuilder.buildPlayer(13f, 10.5f);
+        // Temporary test bat to verify atlas animations.
+        entityBuilder.buildBat(20f, 12f);
         Cavern cavern = assets.makeDefaultCavern(player);
         return new GameInstance(engine, entityBuilder, assets, player, cavern);
     }

@@ -1,0 +1,17 @@
+{
+  "maxWidth": 2048,
+  "maxHeight": 2048,
+  "pot": true,
+  "filterMin": "Nearest",
+  "filterMag": "Nearest",
+  "paddingX": 2,
+  "paddingY": 2,
+  "duplicatePadding": true,
+  "edgePadding": true,
+  "bleed": true,
+  "stripWhitespaceX": true,
+  "stripWhitespaceY": true,
+  "combineSubdirectories": true,
+  "useIndexes": true,
+  "alias": true
+}

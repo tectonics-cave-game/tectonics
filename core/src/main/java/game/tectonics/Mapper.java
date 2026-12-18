@@ -3,6 +3,7 @@ package game.tectonics;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Family;
 
+import game.tectonics.components.AnimatedComponent;
 import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
 import game.tectonics.components.PositionComponent;
@@ -10,6 +11,8 @@ import game.tectonics.components.VisibleComponent;
 
 /** A collection of Ashley component mappers and families. */
 public final class Mapper {
+    public static final ComponentMapper<AnimatedComponent> animated
+        = ComponentMapper.getFor(AnimatedComponent.class);
     public static final ComponentMapper<CollisionComponent>  collision
         = ComponentMapper.getFor(CollisionComponent.class);
     public static final ComponentMapper<ControllableComponent>  controllable
@@ -19,6 +22,9 @@ public final class Mapper {
     public static final ComponentMapper<VisibleComponent> visible
         = ComponentMapper.getFor(VisibleComponent.class);
 
+    /** entities that are animated and visible. */
+    public static final Family animatedFamily
+        = Family.all(AnimatedComponent.class, VisibleComponent.class).get();
     /** entities with a position and collision. */
     public static final Family collidableFamily
         = Family.all(CollisionComponent.class, PositionComponent.class).get();
