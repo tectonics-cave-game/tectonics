@@ -17,7 +17,6 @@ public class GameScreen implements Screen {
     private SpriteBatch spriteBatch;
     private FitViewport viewport;
     private OrthographicCamera camera;
-    private Cavern cavern;
 
     /**
      *
@@ -36,6 +35,8 @@ public class GameScreen implements Screen {
         playerSprite = new Sprite(playerTexture, 512, 512);
         var playerPosition = instance.getPlayer().getComponent(PositionComponent.class);
         playerSprite.setPosition(playerPosition.x, playerPosition.y);
+        // make the sprite a little under a tile wide and under two tiles tall
+        playerSprite.setScale(24f/512f, 32f/512f);
 
         spriteBatch = new SpriteBatch();
 

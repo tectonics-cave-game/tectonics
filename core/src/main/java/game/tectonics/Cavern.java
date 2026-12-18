@@ -7,7 +7,7 @@ public class Cavern {
     private final TiledMap tiledMap;
 
     /**
-     * @param tiledMap must not be null
+     * @param tiledMap must not be null and must be at least 40x23 tiles.
      */
     public Cavern(TiledMap tiledMap) {
         this.tiledMap = tiledMap;
