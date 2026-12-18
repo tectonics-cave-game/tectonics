@@ -125,7 +125,8 @@ public class GameInstance {
     private void updatePositions() {
         for (Entity entity : engine.getEntitiesFor(Mapper.collidableFamily)) {
             var pos = Mapper.position.get(entity);
-            var new_pos = Mapper.collision.get(entity).body().getPosition();
+            var body = Mapper.collision.get(entity).body();
+            var new_pos = body.getPosition();
             pos.x = new_pos.x;
             pos.y = new_pos.y;
         }

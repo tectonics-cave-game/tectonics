@@ -89,11 +89,11 @@ public class GameScreen implements Screen {
         viewport.apply();
         spriteBatch.setProjectionMatrix(camera.combined);
         ScreenUtils.clear(Color.BLACK);
-        spriteBatch.begin();
         renderMap();
+        spriteBatch.begin();
         renderVisibleEntities();
-        renderPhysicsDebugging();
         spriteBatch.end();
+        renderPhysicsDebugging();
     }
 
     /** make controllable sprites face the direction that they're trying to move. */
@@ -115,7 +115,9 @@ public class GameScreen implements Screen {
         for (Entity entity : instance.getEngine().getEntitiesFor(Mapper.visibleFamily)) {
             var pos = Mapper.position.get(entity);
             var vis = Mapper.visible.get(entity);
-            vis.sprite().setPosition(pos.x, pos.y);
+            // Entity coordinates are given by the center of the entity, but sprite coordinates are given
+            // by the lower-left corner. We offset the position before drawing.
+            vis.sprite().setPosition(pos.x - vis.sprite().getWidth() / 2f, pos.y - vis.sprite().getHeight() / 2f);
             vis.sprite().draw(spriteBatch);
         }
     }

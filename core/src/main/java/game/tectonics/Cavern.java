@@ -66,10 +66,11 @@ public class Cavern {
         // Add a dynamic body for the player.
         BodyDef bodyDef = new BodyDef();
         bodyDef.type = BodyType.DynamicBody;
-        bodyDef.position.set(x, y);
+        bodyDef.position.set(x - width / 2f, y - height / 2f);
         Body body = world.createBody(bodyDef);
         PolygonShape shape = new PolygonShape();
-        shape.setAsBox(width, height);
+        // NOTE: this takes half-widths and half-heights. Divide by two!
+        shape.setAsBox(width / 2f, height / 2f);
         body.createFixture(shape, 1.0f);
         shape.dispose();
         return body;
