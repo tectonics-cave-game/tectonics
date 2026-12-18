@@ -37,6 +37,8 @@ public class GameScreen implements Screen {
         playerSprite.setPosition(playerPosition.x, playerPosition.y);
         // make the sprite a little under a tile wide and under two tiles tall
         playerSprite.setScale(24f/512f, 32f/512f);
+        // face right by default (the sprite itself faces left).
+        playerSprite.setFlip(true, false);
 
         spriteBatch = new SpriteBatch();
 
@@ -53,6 +55,11 @@ public class GameScreen implements Screen {
         playerPosition.x += 100.0f * playerControllable.getMovingX() * delta;
         // Negative because downwards is positive.
         playerPosition.y += -100.0f * playerControllable.getMovingY() * delta;
+        if (playerControllable.getMovingX() > 0) {
+            playerSprite.setFlip(true, false);
+        } else if (playerControllable.getMovingX() < 0) {
+            playerSprite.setFlip(false, false);
+        }
         ScreenUtils.clear(Color.BLACK);
 
         MapRenderer mapRenderer = new OrthoCachedTiledMapRenderer(instance.getCavern().getTiledMap(), 2);
