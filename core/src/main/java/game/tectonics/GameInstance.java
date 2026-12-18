@@ -80,4 +80,8 @@ public class GameInstance {
     }
 
     public Cavern getCavern() { return cavern; }
+
+    public void dispose() {
+        assets.dispose();
+    }
 }

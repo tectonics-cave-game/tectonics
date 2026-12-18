@@ -10,9 +10,11 @@ import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 /** responsible for loading all assets stored in external files */
 public final class Assets {
     private final AssetManager manager;
+    private final Texture playerTexture;
 
     private Assets(AssetManager manager) {
         this.manager = manager;
+        this.playerTexture = new Texture("player/snake.png");
     }
 
     /** load all of the game's assets and return an Assets class for accesing them. */
@@ -26,7 +28,7 @@ public final class Assets {
 
     /** get the player texture */
     private Texture playerTexture() {
-        return new Texture("player/snake.png");
+        return playerTexture;
     }
 
     /** create a new player sprite (does not set a position) */
@@ -41,5 +43,9 @@ public final class Assets {
     /** create a new instance of the default cavern */
     public Cavern makeDefaultCavern() {
         return new Cavern(manager.get("level representation test.tmx"));
+    }
+
+    public void dispose() {
+        playerTexture.dispose();
     }
 }

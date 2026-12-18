@@ -11,4 +11,10 @@ public class Main extends Game {
         instance = GameInstance.create();
         setScreen(new GameScreen(instance));
     }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        instance.dispose();
+    }
 }
