@@ -16,6 +16,9 @@ public final class EntityBuilder {
     public static final float PLAYER_WIDTH = 2f/3f;
     public static final float PLAYER_HEIGHT = 5f/3f;
 
+    public static final float BAT_WIDTH = 1f/3f;
+    public static final float BAT_HEIGHT = 1f;
+
     private final Engine engine;
     private final Assets assets;
 
@@ -24,6 +27,11 @@ public final class EntityBuilder {
         this.assets = assets;
     }
 
+    /** builds a player entity.
+     *
+     * @param posX starting x positin
+     * @param posY starting y positin
+     */
     public Entity buildPlayer(float posX, float posY) {
         Entity player = engine.createEntity();
         // It's often desirable to have separate hitboxes and hurtboxes or have
@@ -34,5 +42,20 @@ public final class EntityBuilder {
         player.add(new VisibleComponent(assets.makePlayerSprite()));
         engine.addEntity(player);
         return player;
+    }
+
+    /** builds a bat entity.
+     *
+     * @param posX starting x positin
+     * @param posY starting y positin
+     */
+    public Entity buildBat(float posX, float posY) {
+        Entity bat = engine.createEntity();
+
+        bat.add(new PositionComponent(posX, posY));
+        //bat.add(new VisibleComponent(assets.makeBatSprite()));
+
+        engine.addEntity(bat);
+        return bat;
     }
 }
