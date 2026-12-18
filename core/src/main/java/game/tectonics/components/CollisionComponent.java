@@ -1,19 +1,17 @@
 package game.tectonics.components;
 
 import com.badlogic.ashley.core.Component;
-import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.physics.box2d.Body;
 
-/** An entity with physics in 2D space. */
+/** An entity with physical collisions. */
 public class CollisionComponent implements Component {
-    private float width;
-    private float height;
+    private Body body;
 
-    public CollisionComponent(float width, float height) {
-        this.width = width;
-        this.height = height;
+    public CollisionComponent(Body body) {
+        this.body = body;
     }
 
-    public Rectangle makeBoundingBox(float x, float y) {
-        return new Rectangle(x, y, width, height);
+    public Body body() {
+        return body;
     }
 }

@@ -1,5 +1,6 @@
 package game.tectonics;
 
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver;
 import com.badlogic.gdx.graphics.Texture;
@@ -41,8 +42,8 @@ public final class Assets {
     }
 
     /** create a new instance of the default cavern */
-    public Cavern makeDefaultCavern() {
-        return new Cavern(manager.get("level representation test.tmx"));
+    public Cavern makeDefaultCavern(Entity player) {
+        return Cavern.create(manager.get("level representation test.tmx"), player);
     }
 
     public void dispose() {

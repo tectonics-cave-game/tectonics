@@ -3,7 +3,6 @@ package game.tectonics;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 
-import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
 import game.tectonics.components.PositionComponent;
 import game.tectonics.components.VisibleComponent;
@@ -30,7 +29,6 @@ public final class EntityBuilder {
         // It's often desirable to have separate hitboxes and hurtboxes or have
         // a different hitbox/hurtbox than the texture, but it's a good first
         // approximation.
-        player.add(new CollisionComponent(PLAYER_WIDTH, PLAYER_HEIGHT));
         player.add(new ControllableComponent());
         player.add(new PositionComponent(posX, posY));
         player.add(new VisibleComponent(assets.makePlayerSprite()));

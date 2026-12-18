@@ -19,9 +19,12 @@ public final class Mapper {
     public static final ComponentMapper<VisibleComponent> visible
         = ComponentMapper.getFor(VisibleComponent.class);
 
-    /** entities that are controllable and have a position. */
+    /** entities with a position and collision. */
+    public static final Family collidableFamily
+        = Family.all(CollisionComponent.class, PositionComponent.class).get();
+    /** entities that are controllable and have collision. */
     public static final Family controllableFamily
-        = Family.all(ControllableComponent.class, PositionComponent.class).get();
+        = Family.all(ControllableComponent.class, CollisionComponent.class).get();
     /** entities that are visible and have a position. */
     public static final Family visibleFamily
         = Family.all(VisibleComponent.class, PositionComponent.class).get();
