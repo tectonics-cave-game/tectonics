@@ -28,6 +28,9 @@ public final class EntityBuilder {
     public static final float PLAYER_WIDTH = 2f/3f;
     public static final float PLAYER_HEIGHT = 5f/3f;
 
+    public static final float ZOMBIE_WIDTH = 2f/3f;
+    public static final float ZOMBIE_HEIGHT = 5f/3f;
+
     public static final float BAT_WIDTH = 2f;
     public static final float BAT_HEIGHT = 2f;
 
@@ -103,5 +106,26 @@ public final class EntityBuilder {
 
         engine.addEntity(bat);
         return bat;
+    }
+
+    public Entity buildZombie(float posX, float posY) {
+        Entity zombie = engine.createEntity();
+        Body body = buildPlayerBody(posX, posY);
+
+        Map<String, Animation<TextureRegion>> animations = new HashMap<>();
+        animations.put("walk0", assets.makeAnimation("enemies/zombie_walk0", 0.12f, Animation.PlayMode.LOOP));
+
+        AnimatedComponent animated = new AnimatedComponent(animations, "walk0");
+        Sprite sprite = new Sprite(animated.getCurrentFrame());
+        sprite.setSize(ZOMBIE_WIDTH, ZOMBIE_HEIGHT);
+
+        zombie.addAndReturn(new PositionComponent(posX, posY));
+        zombie.add(new CollisionComponent(body));
+        zombie.add(new ControllableComponent());
+        zombie.add(new VisibleComponent(sprite));
+        zombie.add(animated);
+
+        engine.addEntity(zombie);
+        return zombie;
     }
 }

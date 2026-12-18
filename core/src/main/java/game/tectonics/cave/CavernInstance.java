@@ -38,8 +38,10 @@ public class CavernInstance {
         this.entityBuilder = new EntityBuilder(engine, world, assets);
         Vector2 position = cavern.playerDefaultPosition();
         this.player = entityBuilder.buildPlayer(position.x, position.y);
-        // Temporary test bat to verify atlas animations.
+
+        // Temporary test bat and zombie to verify atlas animations.
         entityBuilder.buildBat(20f, 12f);
+        entityBuilder.buildZombie(23f, 15f);
         this.physics = new PhysicsSystem(engine, world);
     }
 
