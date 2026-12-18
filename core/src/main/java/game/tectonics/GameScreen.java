@@ -1,5 +1,6 @@
 package game.tectonics;
 
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.*;
@@ -9,69 +10,82 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthoCachedTiledMapRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
-/** First screen of the application. Displayed after the application is created. */
+/**
+ * The screen visible during gameplay.
+ *
+ * GameScreen is responsible for displaying the game world and setting up
+ * the input processor. Additionally, the render loop drives game updates.
+ * However, it is not itself responsible for implementing any game logic
+ * or asset loading.
+ */
 public class GameScreen implements Screen {
     private final GameInstance instance;
-    private Texture playerTexture;
-    private Sprite playerSprite;
-    private SpriteBatch spriteBatch;
-    private FitViewport viewport;
-    private OrthographicCamera camera;
+    private final SpriteBatch spriteBatch;
+    private final FitViewport viewport;
+    private final OrthographicCamera camera;
 
     /**
-     *
      * @param instance Must be non-null.
      */
     public GameScreen(GameInstance instance) {
         this.instance = instance;
+        this.spriteBatch = new SpriteBatch();
+        this.camera = new OrthographicCamera();
+        this.camera.setToOrtho(false, 1280, 720);
+        this.viewport = new FitViewport(1280, 720, camera);
     }
 
     @Override
     public void show() {
-        // Prepare your screen here.
-        Gdx.input.setInputProcessor(instance.getInputProcessor());
-
-        playerTexture = new Texture("player/snake.png");
-        playerSprite = new Sprite(playerTexture, 512, 512);
-        var playerPosition = instance.getPlayer().getComponent(PositionComponent.class);
-        playerSprite.setPosition(playerPosition.x, playerPosition.y);
-        // make the sprite a little under a tile wide and under two tiles tall
-        playerSprite.setScale(24f/512f, 32f/512f);
-        // face right by default (the sprite itself faces left).
-        playerSprite.setFlip(true, false);
-
-        spriteBatch = new SpriteBatch();
-
-        camera = new OrthographicCamera();
-        camera.setToOrtho(false, 1280, 720);
-        viewport = new FitViewport(1280, 720, camera);
+        Gdx.input.setInputProcessor(
+            new PlayerInputProcessor(
+                Mapper.controllable.get(instance.getPlayer())));
     }
 
     @Override
     public void render(float delta) {
-        // Draw your screen here. "delta" is the time since last render in seconds.
-        var playerControllable = instance.getPlayer().getComponent(ControllableComponent.class);
-        var playerPosition = instance.getPlayer().getComponent(PositionComponent.class);
-        playerPosition.x += 100.0f * playerControllable.getMovingX() * delta;
-        // Negative because downwards is positive.
-        playerPosition.y += -100.0f * playerControllable.getMovingY() * delta;
-        if (playerControllable.getMovingX() > 0) {
-            playerSprite.setFlip(true, false);
-        } else if (playerControllable.getMovingX() < 0) {
-            playerSprite.setFlip(false, false);
-        }
-        ScreenUtils.clear(Color.BLACK);
+        // logic
+        instance.update(delta);
+        updateControllableSpriteFacing();
 
+        // drawing
+        ScreenUtils.clear(Color.BLACK);
+        spriteBatch.begin();
+        renderMap();
+        renderVisibleEntities();
+        spriteBatch.end();
+    }
+
+    /** make controllable sprites face the direction that they're trying to move. */
+    private void updateControllableSpriteFacing() {
+        for (Entity entity : instance.getEngine().getEntitiesFor(Mapper.visibleControllable)) {
+            var controls = Mapper.controllable.get(entity);
+            var vis = Mapper.visible.get(entity);
+            if (controls.isMovingRight()) {
+                vis.sprite().setFlip(false, false);
+            } else if (controls.isMovingLeft()) {
+                vis.sprite().setFlip(true, false);
+            }
+            // Otherwise, leave the sprite facing the way it already was.
+        }
+    }
+
+    /** render all entities that are visible and have a position. */
+    private void renderVisibleEntities() {
+        for (Entity entity : instance.getEngine().getEntitiesFor(Mapper.visibleFamily)) {
+            var pos = Mapper.position.get(entity);
+            var vis = Mapper.visible.get(entity);
+            // TODO: separate world coordinates (tiles) from viewport coordinates (pixels) and translate here.
+            vis.sprite().setPosition(pos.x, pos.y);
+            vis.sprite().draw(spriteBatch);
+        }
+    }
+
+    /** render the tile map of the current cavern. */
+    private void renderMap() {
         MapRenderer mapRenderer = new OrthoCachedTiledMapRenderer(instance.getCavern().getTiledMap(), 2);
         mapRenderer.setView(camera);
         mapRenderer.render();
-
-        playerSprite.setPosition(playerPosition.x, playerPosition.y);
-
-        viewport.apply();
-        spriteBatch.begin();
-        playerSprite.draw(spriteBatch);
-        spriteBatch.end();
     }
 
     @Override

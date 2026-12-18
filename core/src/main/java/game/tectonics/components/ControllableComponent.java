@@ -1,8 +1,14 @@
-package game.tectonics;
+package game.tectonics.components;
 
 import com.badlogic.ashley.core.Component;
 
-/** A component for input-controllable entities. */
+/**
+ * A component for input-controllable entities.
+ *
+ * The primary example is the player, but if Zombies end up having the same
+ * movement as the player, it is plausible they will be controlled by the AI
+ * using the same component.
+ */
 public class ControllableComponent implements Component {
     /** -1 for moving left, +1 for moving right, 0 for not moving on the X axis. */
     private int movingX;

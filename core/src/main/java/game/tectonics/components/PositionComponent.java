@@ -1,4 +1,4 @@
-package game.tectonics;
+package game.tectonics.components;
 
 import com.badlogic.ashley.core.Component;
 

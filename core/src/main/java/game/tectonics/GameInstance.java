@@ -2,38 +2,37 @@ package game.tectonics;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.InputProcessor;
-import com.badlogic.gdx.assets.AssetManager;
-import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver;
-import com.badlogic.gdx.maps.tiled.TiledMap;
-import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 
-import javax.naming.ldap.Control;
-
+/**
+ * The game instance represents the state of the game during gameplay.
+ * It is responsible for the high-level update logic and providing an API
+ * for other modules to access game state, but it does not manage
+ * user input or visual state.
+ */
 public class GameInstance {
-    private final AssetManager assetManager;
     private final Engine engine;
+    @SuppressWarnings("unused")
+    private final EntityBuilder entityBuilder;
+    private final Assets assets;
     private final Entity player;
-    private final PlayerInputProcessor playerInputProcessor;
     private Cavern cavern;
 
     /**
      * Create a new GameInstance.
-     * @param engine An Ashley Engine instance, non-null.
-     * @param player An entity with a position and controllable component. Must be added to the engine.
-     * @param playerInputProcessor A PlayerInputProcessor initialized with the player's ControllableComponent.
+     *
+     * Lots of invariants. It's private for a reason.
      */
-    public GameInstance(
-        AssetManager assetManager,
+    private GameInstance(
         Engine engine,
+        EntityBuilder entityBuilder,
+        Assets assets,
         Entity player,
-        PlayerInputProcessor playerInputProcessor,
         Cavern cavern
     ) {
-        this.assetManager = assetManager;
+        this.assets = assets;
         this.engine = engine;
+        this.entityBuilder = entityBuilder;
         this.player = player;
-        this.playerInputProcessor = playerInputProcessor;
         this.cavern = cavern;
     }
 
@@ -43,22 +42,34 @@ public class GameInstance {
      */
     public static GameInstance create() {
         Engine engine = new Engine();
-        Entity player = new Entity();
-        ControllableComponent controllableComponent = new ControllableComponent();
-        player.add(new PositionComponent(10.0f, 10.0f));
-        player.add(controllableComponent);
-        PlayerInputProcessor playerInputProcessor =
-            new PlayerInputProcessor(controllableComponent);
-        engine.addEntity(player);
-        AssetManager assetManager = new AssetManager();
-        assetManager.setLoader(TiledMap .class, new TmxMapLoader(new InternalFileHandleResolver()));
-        assetManager.load("level representation test.tmx", TiledMap.class);
-        assetManager.finishLoading();
-        Cavern cavern = new Cavern(assetManager.get("level representation test.tmx"));
-        return new GameInstance(assetManager, engine, player, playerInputProcessor, cavern);
+        Assets assets = Assets.load();
+        EntityBuilder entityBuilder = new EntityBuilder(engine, assets);
+        // starting position chosen arbitrarily; should be decided by starting room.
+        Entity player = entityBuilder.buildPlayer(200.0f, 90.0f);
+        Cavern cavern = assets.makeDefaultCavern();
+        return new GameInstance(engine, entityBuilder, assets, player, cavern);
     }
 
-    public AssetManager getAssetManager() { return assetManager; }
+    /**
+     * Update all game mechanics.
+     * @param delta The amount of time that has passed since the previous update
+     *              in seconds, not counting time that passed when the game was paused.
+     */
+    public void update(float delta) {
+        updateControllableEntities(delta);
+    }
+
+    private void updateControllableEntities(float delta) {
+        for (Entity entity : engine.getEntitiesFor(Mapper.controllableFamily)) {
+            var pos = Mapper.position.get(entity);
+            var controllable = Mapper.controllable.get(entity);
+            pos.x += 100.0f * controllable.getMovingX() * delta;
+            // Negative because downwards is positive.
+            pos.y += -100.0f * controllable.getMovingY() * delta;
+        }
+    }
+
+    public Assets getAssets() { return assets; }
 
     public Engine getEngine() {
         return engine;
@@ -66,10 +77,6 @@ public class GameInstance {
 
     public Entity getPlayer() {
         return player;
-    }
-
-    public InputProcessor getInputProcessor() {
-        return playerInputProcessor;
     }
 
     public Cavern getCavern() { return cavern; }

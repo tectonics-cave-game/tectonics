@@ -1,9 +1,9 @@
 package game.tectonics;
 
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
-import com.badlogic.gdx.InputProcessor;
+
+import game.tectonics.components.ControllableComponent;
 
 public class PlayerInputProcessor extends InputAdapter {
     private final ControllableComponent controllableComponent;

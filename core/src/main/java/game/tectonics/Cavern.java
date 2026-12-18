@@ -1,7 +1,6 @@
 package game.tectonics;
 
 import com.badlogic.gdx.maps.tiled.TiledMap;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 
 public class Cavern {
     private final TiledMap tiledMap;
