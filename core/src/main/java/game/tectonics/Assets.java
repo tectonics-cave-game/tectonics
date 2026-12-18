@@ -34,7 +34,7 @@ public final class Assets {
         var texture = playerTexture();
         var sprite = new Sprite(texture);
         // make the sprite a little under a tile wide and under two tiles tall
-        sprite.setSize(2f/3f, 5f/3f);
+        sprite.setSize(EntityBuilder.PLAYER_WIDTH, EntityBuilder.PLAYER_HEIGHT);
         return sprite;
     }
 

@@ -14,6 +14,9 @@ import game.tectonics.components.VisibleComponent;
  * should be used instead of calling Engine/Assets directly.
  */
 public final class EntityBuilder {
+    public static final float PLAYER_WIDTH = 2f/3f;
+    public static final float PLAYER_HEIGHT = 5f/3f;
+
     private final Engine engine;
     private final Assets assets;
 
@@ -24,7 +27,10 @@ public final class EntityBuilder {
 
     public Entity buildPlayer(float posX, float posY) {
         Entity player = engine.createEntity();
-        player.add(new CollisionComponent(24, 48));
+        // It's often desirable to have separate hitboxes and hurtboxes or have
+        // a different hitbox/hurtbox than the texture, but it's a good first
+        // approximation.
+        player.add(new CollisionComponent(PLAYER_WIDTH, PLAYER_HEIGHT));
         player.add(new ControllableComponent());
         player.add(new PositionComponent(posX, posY));
         player.add(new VisibleComponent(assets.makePlayerSprite()));
