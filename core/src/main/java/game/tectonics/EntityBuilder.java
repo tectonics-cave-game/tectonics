@@ -89,14 +89,8 @@ public final class EntityBuilder {
      */
     public Entity buildBat(float posX, float posY) {
         Entity bat = engine.createEntity();
+        AnimatedComponent animated = assets.buildBatAnimation();
 
-        Map<String, Animation<TextureRegion>> animations = new HashMap<>();
-        animations.put("idle", assets.makeAnimation("enemies/bat_idle", 0.12f, Animation.PlayMode.LOOP));
-        animations.put("flip", assets.makeAnimation("enemies/bat_flip", 0.12f, Animation.PlayMode.LOOP));
-        animations.put("die0", assets.makeAnimation("enemies/bat_die0", 0.1f, Animation.PlayMode.NORMAL));
-        animations.put("die1", assets.makeAnimation("enemies/bat_die1", 0.1f, Animation.PlayMode.NORMAL));
-
-        AnimatedComponent animated = new AnimatedComponent(animations, "idle");
         Sprite sprite = new Sprite(animated.getCurrentFrame());
         sprite.setSize(BAT_WIDTH, BAT_HEIGHT);
 
@@ -112,10 +106,8 @@ public final class EntityBuilder {
         Entity zombie = engine.createEntity();
         Body body = buildPlayerBody(posX, posY);
 
-        Map<String, Animation<TextureRegion>> animations = new HashMap<>();
-        animations.put("walk0", assets.makeAnimation("enemies/zombie_walk0", 0.12f, Animation.PlayMode.LOOP));
 
-        AnimatedComponent animated = new AnimatedComponent(animations, "walk0");
+        AnimatedComponent animated = assets.buildZombieAnimation();
         Sprite sprite = new Sprite(animated.getCurrentFrame());
         sprite.setSize(ZOMBIE_WIDTH, ZOMBIE_HEIGHT);
 

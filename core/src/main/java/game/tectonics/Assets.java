@@ -1,5 +1,8 @@
 package game.tectonics;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver;
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -9,6 +12,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import game.tectonics.cave.Cavern;
+import game.tectonics.components.AnimatedComponent;
 
 /** responsible for loading all assets stored in external files */
 public final class Assets {
@@ -58,6 +62,23 @@ public final class Assets {
             throw new IllegalArgumentException("Missing atlas animation regions: " + regionName);
         }
         return new Animation<>(frameDuration, regions, playMode);
+    }
+
+    public AnimatedComponent buildBatAnimation() {
+        Map<String, Animation<TextureRegion>> animations = new HashMap<>();
+        animations.put("idle", makeAnimation("enemies/bat_idle", 0.12f, Animation.PlayMode.LOOP));
+        animations.put("flip", makeAnimation("enemies/bat_flip", 0.12f, Animation.PlayMode.LOOP));
+        animations.put("die0", makeAnimation("enemies/bat_die0", 0.1f, Animation.PlayMode.NORMAL));
+        animations.put("die1", makeAnimation("enemies/bat_die1", 0.1f, Animation.PlayMode.NORMAL));
+
+        return new AnimatedComponent(animations, "idle");
+    }
+
+    public AnimatedComponent buildZombieAnimation() {
+        Map<String, Animation<TextureRegion>> animations = new HashMap<>();
+        animations.put("walk0", makeAnimation("enemies/zombie_walk0", 0.12f, Animation.PlayMode.LOOP));
+
+        return new AnimatedComponent(animations, "walk0");
     }
 
     /** create a new instance of the default cavern */
