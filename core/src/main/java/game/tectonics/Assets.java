@@ -32,10 +32,9 @@ public final class Assets {
     /** create a new player sprite (does not set a position) */
     public Sprite makePlayerSprite() {
         var texture = playerTexture();
-        // the snake image is 512x512; we will pick an appropriately sized image later.
-        var sprite = new Sprite(texture, 512, 512);
+        var sprite = new Sprite(texture);
         // make the sprite a little under a tile wide and under two tiles tall
-        sprite.setScale(24f/512f, 32f/512f);
+        sprite.setSize(2f/3f, 5f/3f);
         return sprite;
     }
 

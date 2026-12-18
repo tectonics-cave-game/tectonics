@@ -45,7 +45,7 @@ public class GameInstance {
         Assets assets = Assets.load();
         EntityBuilder entityBuilder = new EntityBuilder(engine, assets);
         // starting position chosen arbitrarily; should be decided by starting room.
-        Entity player = entityBuilder.buildPlayer(200.0f, 90.0f);
+        Entity player = entityBuilder.buildPlayer(13f, 10.5f);
         Cavern cavern = assets.makeDefaultCavern();
         return new GameInstance(engine, entityBuilder, assets, player, cavern);
     }
@@ -63,9 +63,9 @@ public class GameInstance {
         for (Entity entity : engine.getEntitiesFor(Mapper.controllableFamily)) {
             var pos = Mapper.position.get(entity);
             var controllable = Mapper.controllable.get(entity);
-            pos.x += 100.0f * controllable.getMovingX() * delta;
-            // Negative because downwards is positive.
-            pos.y += -100.0f * controllable.getMovingY() * delta;
+            // Move at a speed of five tiles per second.
+            pos.x += 5.0f * delta * controllable.getMovingX();
+            pos.y += 5.0f * delta * controllable.getMovingY();
         }
     }
 

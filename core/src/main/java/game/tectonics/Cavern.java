@@ -3,6 +3,9 @@ package game.tectonics;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 
 public class Cavern {
+    public static final int MINIMUM_CAVERN_WIDTH_TILES = 40;
+    public static final int MINIMUM_CAVERN_HEIGHT_TILES = 23;
+
     private final TiledMap tiledMap;
 
     /**

@@ -5,7 +5,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.*;
-import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.renderers.OrthoCachedTiledMapRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -19,10 +18,22 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
  * or asset loading.
  */
 public class GameScreen implements Screen {
+    public static final int PIXELS_PER_TILE = 16;
+    public static final float VIEWPORT_WIDTH_TILES = Cavern.MINIMUM_CAVERN_WIDTH_TILES;
+    public static final float VIEWPORT_WIDTH_PIXELS =
+        PIXELS_PER_TILE * VIEWPORT_WIDTH_TILES;
+    public static final float VIEWPORT_HEIGHT_TILES =
+        Cavern.MINIMUM_CAVERN_HEIGHT_TILES
+        // We can't *quite* fit 40x23 tiles in 16:9; we have to do 40x22.5 instead.
+        - 0.5f;
+    public static final float VIEWPORT_HEIGHT_PIXELS =
+        PIXELS_PER_TILE * VIEWPORT_HEIGHT_TILES;
+
     private final GameInstance instance;
     private final SpriteBatch spriteBatch;
     private final FitViewport viewport;
     private final OrthographicCamera camera;
+    private final OrthoCachedTiledMapRenderer mapRenderer;
 
     /**
      * @param instance Must be non-null.
@@ -31,8 +42,10 @@ public class GameScreen implements Screen {
         this.instance = instance;
         this.spriteBatch = new SpriteBatch();
         this.camera = new OrthographicCamera();
-        this.camera.setToOrtho(false, 1280, 720);
-        this.viewport = new FitViewport(1280, 720, camera);
+        this.viewport = new FitViewport(VIEWPORT_WIDTH_TILES, VIEWPORT_HEIGHT_TILES, camera);
+        // We don't use negative tile coordinates, so make sure only positive coordinates are in view.
+        this.camera.translate(VIEWPORT_WIDTH_TILES / 2, VIEWPORT_HEIGHT_TILES / 2);
+        this.mapRenderer = new OrthoCachedTiledMapRenderer(instance.getCavern().getTiledMap(), 1f/PIXELS_PER_TILE);
     }
 
     @Override
@@ -49,6 +62,8 @@ public class GameScreen implements Screen {
         updateControllableSpriteFacing();
 
         // drawing
+        viewport.apply();
+        spriteBatch.setProjectionMatrix(camera.combined);
         ScreenUtils.clear(Color.BLACK);
         spriteBatch.begin();
         renderMap();
@@ -75,7 +90,6 @@ public class GameScreen implements Screen {
         for (Entity entity : instance.getEngine().getEntitiesFor(Mapper.visibleFamily)) {
             var pos = Mapper.position.get(entity);
             var vis = Mapper.visible.get(entity);
-            // TODO: separate world coordinates (tiles) from viewport coordinates (pixels) and translate here.
             vis.sprite().setPosition(pos.x, pos.y);
             vis.sprite().draw(spriteBatch);
         }
@@ -83,7 +97,6 @@ public class GameScreen implements Screen {
 
     /** render the tile map of the current cavern. */
     private void renderMap() {
-        MapRenderer mapRenderer = new OrthoCachedTiledMapRenderer(instance.getCavern().getTiledMap(), 2);
         mapRenderer.setView(camera);
         mapRenderer.render();
     }
@@ -115,6 +128,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
-        // Destroy screen's assets here.
+        spriteBatch.dispose();
+        mapRenderer.dispose();
     }
 }
