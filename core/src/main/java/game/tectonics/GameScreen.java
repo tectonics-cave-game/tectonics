@@ -10,6 +10,7 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthoCachedTiledMapRenderer;
 import com.badlogic.gdx.physics.box2d.Box2DDebugRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import game.tectonics.cave.Cavern;
 import game.tectonics.systems.VisibleSystem;
 
 /**
@@ -22,11 +23,11 @@ import game.tectonics.systems.VisibleSystem;
  */
 public class GameScreen implements Screen {
     public static final int PIXELS_PER_TILE = 16;
-    public static final float VIEWPORT_WIDTH_TILES = Cavern.MINIMUM_CAVERN_WIDTH_TILES;
+    public static final float VIEWPORT_WIDTH_TILES = Cavern.MINIMUM_WIDTH_TILES;
     public static final float VIEWPORT_WIDTH_PIXELS =
         PIXELS_PER_TILE * VIEWPORT_WIDTH_TILES;
     public static final float VIEWPORT_HEIGHT_TILES =
-        Cavern.MINIMUM_CAVERN_HEIGHT_TILES
+        Cavern.MINIMUM_HEIGHT_TILES
         // We can't *quite* fit 40x23 tiles in 16:9; we have to do 40x22.5 instead.
         - 0.5f;
     public static final float VIEWPORT_HEIGHT_PIXELS =
@@ -45,12 +46,13 @@ public class GameScreen implements Screen {
      */
     public GameScreen(GameInstance instance) {
         this.instance = instance;
-        this.visibleSystem = new VisibleSystem(instance.getEngine());
+        var cavern = instance.getCavernInstance();
+        this.visibleSystem = new VisibleSystem(cavern.getEngine());
         this.camera = new OrthographicCamera();
         this.viewport = new FitViewport(VIEWPORT_WIDTH_TILES, VIEWPORT_HEIGHT_TILES, camera);
         // We don't use negative tile coordinates, so make sure only positive coordinates are in view.
         this.camera.translate(VIEWPORT_WIDTH_TILES / 2, VIEWPORT_HEIGHT_TILES / 2);
-        this.mapRenderer = new OrthoCachedTiledMapRenderer(instance.getCavern().getTiledMap(), 1f/PIXELS_PER_TILE);
+        this.mapRenderer = new OrthoCachedTiledMapRenderer(cavern.getCavern().tiledMap(), 1f/PIXELS_PER_TILE);
         this.debugRenderer = new Box2DDebugRenderer();
     }
 
@@ -71,7 +73,7 @@ public class GameScreen implements Screen {
             new InputMultiplexer(
                 new DebugInputProcessor(),
                 new PlayerInputProcessor(
-                    Mapper.controllable.get(instance.getPlayer()))));
+                    instance.getCavernInstance().getPlayerControls())));
     }
 
     @Override
@@ -100,7 +102,7 @@ public class GameScreen implements Screen {
     /** render the Box2D physics debugging information if debugging is enabled. */
     private void renderPhysicsDebugging() {
         if (enableDebugging) {
-            debugRenderer.render(instance.getCavern().getWorld(), camera.combined);
+            debugRenderer.render(instance.getCavernInstance().getWorld(), camera.combined);
         }
     }
 

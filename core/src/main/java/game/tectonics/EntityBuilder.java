@@ -9,7 +9,12 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
+import com.badlogic.gdx.physics.box2d.Body;
+import com.badlogic.gdx.physics.box2d.BodyDef;
+import com.badlogic.gdx.physics.box2d.PolygonShape;
+import com.badlogic.gdx.physics.box2d.World;
 import game.tectonics.components.AnimatedComponent;
+import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
 import game.tectonics.components.PositionComponent;
 import game.tectonics.components.VisibleComponent;
@@ -27,10 +32,12 @@ public final class EntityBuilder {
     public static final float BAT_HEIGHT = 2f;
 
     private final Engine engine;
+    private final World world;
     private final Assets assets;
 
-    public EntityBuilder(Engine engine, Assets assets) {
+    public EntityBuilder(Engine engine, World world, Assets assets) {
         this.engine = engine;
+        this.world = world;
         this.assets = assets;
     }
 
@@ -40,15 +47,36 @@ public final class EntityBuilder {
      * @param posY starting y positin
      */
     public Entity buildPlayer(float posX, float posY) {
+        Body body = buildPlayerBody(posX, posY);
         Entity player = engine.createEntity();
         // It's often desirable to have separate hitboxes and hurtboxes or have
         // a different hitbox/hurtbox than the texture, but it's a good first
         // approximation.
         player.add(new ControllableComponent());
-        player.add(new PositionComponent(posX, posY));
+        player.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         player.add(new VisibleComponent(assets.makePlayerSprite()));
+        player.add(new CollisionComponent(body));
         engine.addEntity(player);
         return player;
+    }
+
+    private Body buildPlayerBody(float posX, float posY) {
+        // Add a dynamic body for the player.
+        BodyDef bodyDef = new BodyDef();
+        bodyDef.type = BodyDef.BodyType.DynamicBody;
+        bodyDef.position.set(
+            // I already forgot why we're subtracting PLAYER_WIDTH / 2f.
+            // Treat as sus if something isn't working right.
+            posX - PLAYER_WIDTH / 2f,
+            posY - PLAYER_HEIGHT / 2f
+        );
+        Body body = world.createBody(bodyDef);
+        PolygonShape shape = new PolygonShape();
+        // NOTE: this takes half-widths and half-heights. Divide by two!
+        shape.setAsBox(PLAYER_WIDTH / 2f, PLAYER_HEIGHT / 2f);
+        body.createFixture(shape, 1.0f);
+        shape.dispose();
+        return body;
     }
 
     /** builds a bat entity.

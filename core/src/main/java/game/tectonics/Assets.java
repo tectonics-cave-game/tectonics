@@ -1,6 +1,5 @@
 package game.tectonics;
 
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver;
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -9,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import game.tectonics.cave.Cavern;
 
 /** responsible for loading all assets stored in external files */
 public final class Assets {
@@ -61,8 +61,8 @@ public final class Assets {
     }
 
     /** create a new instance of the default cavern */
-    public Cavern makeDefaultCavern(Entity player) {
-        return Cavern.create(manager.get("level representation test.tmx"), player);
+    public Cavern defaultCavern() {
+        return new Cavern(manager.get("level representation test.tmx"));
     }
 
     public void dispose() {
