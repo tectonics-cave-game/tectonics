@@ -1,8 +1,6 @@
 package game.tectonics;
 
-import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.Entity;
-import game.tectonics.systems.PhysicsSystem;
+import game.tectonics.cave.CavernInstance;
 
 /**
  * The game instance represents the state of the game during gameplay.
@@ -11,32 +9,17 @@ import game.tectonics.systems.PhysicsSystem;
  * user input or visual state.
  */
 public class GameInstance {
-    private final Engine engine;
-    @SuppressWarnings("unused")
-    private final EntityBuilder entityBuilder;
     private final Assets assets;
-    private final Entity player;
-    private Cavern cavern;
-    private PhysicsSystem physics;
+    private CavernInstance cavern;
 
     /**
      * Create a new GameInstance.
      *
      * Lots of invariants. It's private for a reason.
      */
-    private GameInstance(
-        Engine engine,
-        EntityBuilder entityBuilder,
-        Assets assets,
-        Entity player,
-        Cavern cavern
-    ) {
+    private GameInstance(Assets assets, CavernInstance cavern) {
         this.assets = assets;
-        this.engine = engine;
-        this.entityBuilder = entityBuilder;
-        this.player = player;
         this.cavern = cavern;
-        this.physics = new PhysicsSystem(engine, cavern.getWorld());
     }
 
     /**
@@ -44,13 +27,10 @@ public class GameInstance {
      * @return the GameInstance.
      */
     public static GameInstance create() {
-        Engine engine = new Engine();
         Assets assets = Assets.load();
-        EntityBuilder entityBuilder = new EntityBuilder(engine, assets);
-        // starting position chosen arbitrarily; should be decided by starting room.
-        Entity player = entityBuilder.buildPlayer(13f, 10.5f);
-        Cavern cavern = assets.makeDefaultCavern(player);
-        return new GameInstance(engine, entityBuilder, assets, player, cavern);
+        CavernInstance cavern =
+            CavernInstance.instantiateCavern(assets, assets.defaultCavern());
+        return new GameInstance(assets, cavern);
     }
 
     /**
@@ -59,23 +39,15 @@ public class GameInstance {
      *              in seconds, not counting time that passed when the game was paused.
      */
     public void update(float delta) {
-        physics.update(delta);
+        cavern.update(delta);
     }
 
     public Assets getAssets() { return assets; }
 
-    public Engine getEngine() {
-        return engine;
-    }
-
-    public Entity getPlayer() {
-        return player;
-    }
-
-    public Cavern getCavern() { return cavern; }
+    public CavernInstance getCavernInstance() { return cavern; }
 
     public void dispose() {
-        assets.dispose();
         cavern.dispose();
+        assets.dispose();
     }
 }
