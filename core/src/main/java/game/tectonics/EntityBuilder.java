@@ -71,6 +71,7 @@ public final class EntityBuilder {
         BodyDef bodyDef = new BodyDef();
         bodyDef.type = BodyDef.BodyType.DynamicBody;
         bodyDef.fixedRotation = true; // Prevent bodyDef from rolling
+        bodyDef.linearDamping = 1.0f;
         bodyDef.position.set(
             // I already forgot why we're subtracting PLAYER_WIDTH / 2f.
             // Treat as sus if something isn't working right.
@@ -87,7 +88,7 @@ public final class EntityBuilder {
         // Middle Rectangle
         PolygonShape box = new PolygonShape();
         box.setAsBox(radius, boxHalfHeight);
-        body.createFixture(box, 1.0f); // Only the center box has density
+        body.createFixture(box, 1.0f).setFriction(0.0f); // Only the center box has density
         box.dispose();
 
         CircleShape circle = new CircleShape();
@@ -95,10 +96,10 @@ public final class EntityBuilder {
         
         // Top circle
         circle.setPosition(new Vector2(0f, boxHalfHeight));
-        body.createFixture(circle, 0.0f);
+        body.createFixture(circle, 0.0f).setFriction(0.0f);
         // Bottom circle
         circle.setPosition(new Vector2(0f, -boxHalfHeight));
-        body.createFixture(circle, 0.0f);
+        body.createFixture(circle, 0.0f).setFriction(0.8f);;
 
         circle.dispose();
 

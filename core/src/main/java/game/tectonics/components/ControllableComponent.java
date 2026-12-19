@@ -13,8 +13,8 @@ import com.badlogic.gdx.physics.box2d.Body;
  */
 public class ControllableComponent implements Component {
 
-    private static final float MAX_WALK_SPEED = 2.3f;
-    private static final Vector2 HORIZONTAL_FORCE = new Vector2(1.7f, 0.0f);
+    private static final float MAX_WALK_SPEED = 3.3f;
+    private static final Vector2 HORIZONTAL_FORCE = new Vector2(2.7f, 0.0f);
 
     /** -1 for moving left, +1 for moving right, 0 for not moving on the X axis. */
     private int movingX;

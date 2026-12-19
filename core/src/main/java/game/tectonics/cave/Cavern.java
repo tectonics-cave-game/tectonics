@@ -17,7 +17,7 @@ public class Cavern {
     public static final int MINIMUM_HEIGHT_TILES = 23;
 
     /** The strength of gravity in tiles/sec^2. */
-    private static final float GRAVITY_INTENSITY = 1.0f;
+    private static final float GRAVITY_INTENSITY = 2.0f;
     /** The default gravity vector. */
     private static final Vector2 GRAVITY = new Vector2(0, -GRAVITY_INTENSITY);
 
