@@ -2,8 +2,15 @@ package game.tectonics.systems;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.gdx.physics.box2d.Body;
+import com.badlogic.gdx.physics.box2d.Contact;
+import com.badlogic.gdx.physics.box2d.ContactImpulse;
+import com.badlogic.gdx.physics.box2d.ContactListener;
+import com.badlogic.gdx.physics.box2d.Fixture;
+import com.badlogic.gdx.physics.box2d.Manifold;
 import com.badlogic.gdx.physics.box2d.World;
 import game.tectonics.Mapper;
+import game.tectonics.components.CollisionComponent;
 
 public class PhysicsSystem {
     /** I don't know what this means; tweak it if physics breaks? */
@@ -14,6 +21,29 @@ public class PhysicsSystem {
     private static final float MAX_SPEED = 5.0f;
     /** The acceleration of a player or zombie walking. */
     private static final float WALKING_ACCELERATION = 5.0f;
+    /** Horizontal deceleration when no directional key is held on the ground (tiles/s^2). */
+    private static final float GROUND_DECEL = 30.0f;
+    /** Horizontal deceleration when no directional key is held in the air (tiles/s^2). */
+    private static final float AIR_DECEL = 4.0f;
+    /** Horizontal deceleration when reversing direction on the ground (tiles/s^2). */
+    private static final float GROUND_TURN_DECEL = 35.0f;
+    /** Horizontal deceleration when reversing direction in the air (tiles/s^2). */
+    private static final float AIR_TURN_DECEL = 15.0f;
+    /** Target jump peak height in tiles (scaled automatically to effective ascent gravity). */
+    private static final float JUMP_HEIGHT_TILES = 3.5f;
+    /** Multiplier applied to upward velocity when jump is released early. */
+    private static final float JUMP_CUT_MULTIPLIER = 0.5f;
+    /**
+     * Gravity multiplier applied while rising. Increasing this raises launch velocity
+     * and shortens time-to-apex without affecting ground friction (since vy == 0 on floor).
+     * Relative to world gravity (currently -2.0f in Cavern).
+     */
+    private static final float ASCENT_GRAVITY_MULTIPLIER = 12.0f;
+    /**
+     * Gravity multiplier applied while falling for a snappier arc.
+     * Relative to world gravity (currently -2.0f in Cavern).
+     */
+    private static final float FALL_GRAVITY_MULTIPLIER = 16.0f;
     /**
      * <p>The length of a time step in seconds (for physics and game logic).
      *
@@ -40,6 +70,40 @@ public class PhysicsSystem {
     public PhysicsSystem(Engine engine, World world) {
         this.engine = engine;
         this.world = world;
+        installGroundContactListener();
+    }
+
+    private void installGroundContactListener() {
+        world.setContactListener(new ContactListener() {
+            @Override
+            public void beginContact(Contact contact) {
+                handleGroundContact(contact.getFixtureA(), contact.getFixtureB(), true);
+                handleGroundContact(contact.getFixtureB(), contact.getFixtureA(), true);
+            }
+
+            @Override
+            public void endContact(Contact contact) {
+                handleGroundContact(contact.getFixtureA(), contact.getFixtureB(), false);
+                handleGroundContact(contact.getFixtureB(), contact.getFixtureA(), false);
+            }
+
+            @Override
+            public void preSolve(Contact contact, Manifold oldManifold) {}
+
+            @Override
+            public void postSolve(Contact contact, ContactImpulse impulse) {}
+        });
+    }
+
+    private static void handleGroundContact(Fixture sensorCandidate, Fixture other, boolean begin) {
+        if (other.isSensor()) return;
+        if (sensorCandidate.getUserData() instanceof CollisionComponent.FootSensor foot) {
+            if (begin) {
+                foot.collision().beginGroundContact();
+            } else {
+                foot.collision().endGroundContact();
+            }
+        }
     }
 
     public void update(float delta) {
@@ -53,20 +117,65 @@ public class PhysicsSystem {
     }
 
     private void updateControllableEntities() {
+        float gravityY = world.getGravity().y;
         for (Entity entity : engine.getEntitiesFor(Mapper.controllableFamily)) {
             var controllable = Mapper.controllable.get(entity);
-            var body = Mapper.collision.get(entity).body();
-            if (body.getLinearVelocity().x < MAX_SPEED && controllable.isMovingRight()) {
-                body.applyForceToCenter(WALKING_ACCELERATION, 0, true);
-            } else if (body.getLinearVelocity().x > -MAX_SPEED && controllable.isMovingLeft()) {
-                body.applyForceToCenter(-WALKING_ACCELERATION, 0, true);
+            var collision = Mapper.collision.get(entity);
+            var body = collision.body();
+            var vel = body.getLinearVelocity();
+
+            if (controllable.isMovingRight()) {
+                if (vel.x < 0f) {
+                    decelerateHorizontally(body, vel.x, vel.y,
+                        collision.isGrounded() ? GROUND_TURN_DECEL : AIR_TURN_DECEL);
+                } else if (vel.x < MAX_SPEED) {
+                    body.applyForceToCenter(WALKING_ACCELERATION, 0f, true);
+                }
+            } else if (controllable.isMovingLeft()) {
+                if (vel.x > 0f) {
+                    decelerateHorizontally(body, vel.x, vel.y,
+                        collision.isGrounded() ? GROUND_TURN_DECEL : AIR_TURN_DECEL);
+                } else if (vel.x > -MAX_SPEED) {
+                    body.applyForceToCenter(-WALKING_ACCELERATION, 0f, true);
+                }
+            } else if (vel.x != 0f) {
+                decelerateHorizontally(body, vel.x, vel.y,
+                    collision.isGrounded() ? GROUND_DECEL : AIR_DECEL);
             }
-            if (body.getLinearVelocity().y < MAX_SPEED && controllable.isMovingUp()) {
-                body.applyForceToCenter(0, WALKING_ACCELERATION, true);
-            } else if (body.getLinearVelocity().y > -MAX_SPEED && controllable.isMovingDown()) {
-                body.applyForceToCenter(0, -WALKING_ACCELERATION, true);
+
+            controllable.updateJumpTimers(TIME_STEP, collision.isGrounded());
+            if (controllable.consumeJumpIfReady() && gravityY < 0f) {
+                float ascentGravity = -gravityY * ASCENT_GRAVITY_MULTIPLIER;
+                float targetVy = (float) Math.sqrt(2.0 * ascentGravity * JUMP_HEIGHT_TILES);
+                float impulse = body.getMass() * (targetVy - vel.y);
+                var center = body.getWorldCenter();
+                body.applyLinearImpulse(0f, impulse, center.x, center.y, true);
+            }
+
+            if (controllable.consumeJumpCut()) {
+                float currentVy = body.getLinearVelocity().y;
+                if (currentVy > 0f) {
+                    body.setLinearVelocity(body.getLinearVelocity().x, currentVy * JUMP_CUT_MULTIPLIER);
+                }
+            }
+
+            float currentVy = body.getLinearVelocity().y;
+            if (gravityY < 0f) {
+                if (currentVy > 0f) {
+                    float extraForceY = body.getMass() * gravityY * (ASCENT_GRAVITY_MULTIPLIER - 1f);
+                    body.applyForceToCenter(0f, extraForceY, true);
+                } else if (currentVy < 0f) {
+                    float extraForceY = body.getMass() * gravityY * (FALL_GRAVITY_MULTIPLIER - 1f);
+                    body.applyForceToCenter(0f, extraForceY, true);
+                }
             }
         }
+    }
+
+    private static void decelerateHorizontally(Body body, float vx, float vy, float decel) {
+        float step = decel * TIME_STEP;
+        float nextVx = vx > 0f ? Math.max(0f, vx - step) : Math.min(0f, vx + step);
+        body.setLinearVelocity(nextVx, vy);
     }
 
     /**

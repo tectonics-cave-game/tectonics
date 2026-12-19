@@ -14,8 +14,8 @@ public class PlayerInputProcessor extends InputAdapter {
 
     @Override
     public boolean keyUp(int keycode) {
-        if (keycode == Input.Keys.SPACE && controllableComponent.isMovingUp()) {
-            controllableComponent.stopMovingVertically();
+        if (keycode == Input.Keys.SPACE) {
+            controllableComponent.releaseJump();
             return true;
         }
         if (keycode == Input.Keys.A) {
@@ -36,7 +36,7 @@ public class PlayerInputProcessor extends InputAdapter {
     @Override
     public boolean keyDown(int keycode) {
         if (keycode == Input.Keys.SPACE) {
-            controllableComponent.startMovingUp();
+            controllableComponent.requestJump();
             return true;
         }
         if (keycode == Input.Keys.A) {

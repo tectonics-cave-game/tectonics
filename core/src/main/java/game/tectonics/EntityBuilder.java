@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.CircleShape;
+import com.badlogic.gdx.physics.box2d.FixtureDef;
 import com.badlogic.gdx.physics.box2d.PolygonShape;
 import com.badlogic.gdx.physics.box2d.Shape;
 import com.badlogic.gdx.physics.box2d.World;
@@ -54,14 +55,16 @@ public final class EntityBuilder {
      */
     public Entity buildPlayer(float posX, float posY) {
         Body body = buildPlayerBody(posX, posY);
+        CollisionComponent collision = new CollisionComponent(body);
+        addFootSensor(body, collision, PLAYER_WIDTH, PLAYER_HEIGHT);
         Entity player = engine.createEntity();
         // It's often desirable to have separate hitboxes and hurtboxes or have
         // a different hitbox/hurtbox than the texture, but it's a good first
         // approximation.
-        player.add(new ControllableComponent(body));
+        player.add(new ControllableComponent());
         player.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         player.add(new VisibleComponent(assets.makePlayerSprite()));
-        player.add(new CollisionComponent(body));
+        player.add(collision);
         engine.addEntity(player);
         return player;
     }
@@ -71,7 +74,7 @@ public final class EntityBuilder {
         BodyDef bodyDef = new BodyDef();
         bodyDef.type = BodyDef.BodyType.DynamicBody;
         bodyDef.fixedRotation = true; // Prevent bodyDef from rolling
-        bodyDef.linearDamping = 1.0f;
+        bodyDef.linearDamping = 0.0f;
         bodyDef.position.set(
             // I already forgot why we're subtracting PLAYER_WIDTH / 2f.
             // Treat as sus if something isn't working right.
@@ -99,11 +102,22 @@ public final class EntityBuilder {
         body.createFixture(circle, 0.0f).setFriction(0.0f);
         // Bottom circle
         circle.setPosition(new Vector2(0f, -boxHalfHeight));
-        body.createFixture(circle, 0.0f).setFriction(0.8f);;
+        body.createFixture(circle, 0.0f).setFriction(0.0f);
 
         circle.dispose();
 
         return body;
+    }
+
+    private void addFootSensor(Body body, CollisionComponent collision, float width, float height) {
+        FixtureDef sensorDef = new FixtureDef();
+        sensorDef.isSensor = true;
+        PolygonShape sensorShape = new PolygonShape();
+        // Narrower than the capsule so brushing a vertical wall doesn't count as grounded.
+        sensorShape.setAsBox(width * 0.35f, 0.05f, new Vector2(0f, -height / 2f), 0f);
+        sensorDef.shape = sensorShape;
+        body.createFixture(sensorDef).setUserData(new CollisionComponent.FootSensor(collision));
+        sensorShape.dispose();
     }
 
     /** builds a bat entity.
@@ -129,6 +143,8 @@ public final class EntityBuilder {
     public Entity buildZombie(float posX, float posY) {
         Entity zombie = engine.createEntity();
         Body body = buildPlayerBody(posX, posY);
+        CollisionComponent collision = new CollisionComponent(body);
+        addFootSensor(body, collision, PLAYER_WIDTH, PLAYER_HEIGHT);
 
 
         AnimatedComponent animated = assets.buildZombieAnimation();
@@ -136,8 +152,8 @@ public final class EntityBuilder {
         sprite.setSize(ZOMBIE_WIDTH, ZOMBIE_HEIGHT);
 
         zombie.addAndReturn(new PositionComponent(posX, posY));
-        zombie.add(new CollisionComponent(body));
-        zombie.add(new ControllableComponent(body));
+        zombie.add(collision);
+        zombie.add(new ControllableComponent());
         zombie.add(new VisibleComponent(sprite));
         zombie.add(animated);
 

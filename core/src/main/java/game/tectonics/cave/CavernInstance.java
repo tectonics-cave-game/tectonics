@@ -56,7 +56,7 @@ public class CavernInstance {
         PolygonShape cavernShape = new PolygonShape();
         cavernShape.setAsBox(Cavern.MINIMUM_WIDTH_TILES, 3.0f);
         
-        cavernBody.createFixture(cavernShape, 0.0f).setFriction(2.0f);
+        cavernBody.createFixture(cavernShape, 0.0f).setFriction(1.0f);
         cavernShape.dispose();
 
         return new CavernInstance(assets, cavern, world);
