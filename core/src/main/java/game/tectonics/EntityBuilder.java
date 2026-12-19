@@ -8,10 +8,13 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-
+import com.badlogic.gdx.math.Circle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
+import com.badlogic.gdx.physics.box2d.CircleShape;
 import com.badlogic.gdx.physics.box2d.PolygonShape;
+import com.badlogic.gdx.physics.box2d.Shape;
 import com.badlogic.gdx.physics.box2d.World;
 import game.tectonics.components.AnimatedComponent;
 import game.tectonics.components.CollisionComponent;
@@ -67,18 +70,38 @@ public final class EntityBuilder {
         // Add a dynamic body for the player.
         BodyDef bodyDef = new BodyDef();
         bodyDef.type = BodyDef.BodyType.DynamicBody;
+        bodyDef.fixedRotation = true; // Prevent bodyDef from rolling
         bodyDef.position.set(
             // I already forgot why we're subtracting PLAYER_WIDTH / 2f.
             // Treat as sus if something isn't working right.
             posX - PLAYER_WIDTH / 2f,
             posY - PLAYER_HEIGHT / 2f
         );
-        Body body = world.createBody(bodyDef);
-        PolygonShape shape = new PolygonShape();
+
         // NOTE: this takes half-widths and half-heights. Divide by two!
-        shape.setAsBox(PLAYER_WIDTH / 2f, PLAYER_HEIGHT / 2f);
-        body.createFixture(shape, 1.0f);
-        shape.dispose();
+        float radius = PLAYER_WIDTH / 2f; 
+        float boxHalfHeight = (PLAYER_HEIGHT - PLAYER_WIDTH) / 2f;
+
+        Body body = world.createBody(bodyDef);
+
+        // Middle Rectangle
+        PolygonShape box = new PolygonShape();
+        box.setAsBox(radius, boxHalfHeight);
+        body.createFixture(box, 1.0f); // Only the center box has density
+        box.dispose();
+
+        CircleShape circle = new CircleShape();
+        circle.setRadius(radius);
+        
+        // Top circle
+        circle.setPosition(new Vector2(0f, boxHalfHeight));
+        body.createFixture(circle, 0.0f);
+        // Bottom circle
+        circle.setPosition(new Vector2(0f, -boxHalfHeight));
+        body.createFixture(circle, 0.0f);
+
+        circle.dispose();
+
         return body;
     }
 
