@@ -77,8 +77,13 @@ public final class Assets {
     public AnimatedComponent buildZombieAnimation() {
         Map<String, Animation<TextureRegion>> animations = new HashMap<>();
         animations.put("walk0", makeAnimation("enemies/zombie_walk0", 0.12f, Animation.PlayMode.LOOP));
+        animations.put("walk1", makeAnimation("enemies/zombie_walk1", 0.12f, Animation.PlayMode.LOOP));
+        animations.put("run", makeAnimation("enemies/zombie_run", 0.12f, Animation.PlayMode.LOOP));
+        animations.put("attack", makeAnimation("enemies/zombie_attack", 0.12f, Animation.PlayMode.NORMAL));
+        animations.put("die", makeAnimation("enemies/zombie_die", 0.12f, Animation.PlayMode.NORMAL));
+        animations.put("hurt", makeAnimation("enemies/zombie_hurt", 0.12f, Animation.PlayMode.NORMAL));
 
-        return new AnimatedComponent(animations, "walk0");
+        return new AnimatedComponent(animations, "run");
     }
 
     /** create a new instance of the default cavern */
