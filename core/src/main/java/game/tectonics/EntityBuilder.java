@@ -58,7 +58,7 @@ public final class EntityBuilder {
         // It's often desirable to have separate hitboxes and hurtboxes or have
         // a different hitbox/hurtbox than the texture, but it's a good first
         // approximation.
-        player.add(new ControllableComponent());
+        player.add(new ControllableComponent(body));
         player.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         player.add(new VisibleComponent(assets.makePlayerSprite()));
         player.add(new CollisionComponent(body));
@@ -136,7 +136,7 @@ public final class EntityBuilder {
 
         zombie.addAndReturn(new PositionComponent(posX, posY));
         zombie.add(new CollisionComponent(body));
-        zombie.add(new ControllableComponent());
+        zombie.add(new ControllableComponent(body));
         zombie.add(new VisibleComponent(sprite));
         zombie.add(animated);
 
