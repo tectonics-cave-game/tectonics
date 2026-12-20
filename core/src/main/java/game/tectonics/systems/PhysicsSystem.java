@@ -17,10 +17,14 @@ public class PhysicsSystem {
     private static final int BOX2D_VELOCITY_ITERATIONS = 8;
     /** I don't know what this means; tweak it if physics breaks? */
     private static final int BOX2D_POSITION_ITERATIONS = 2;
-    /** The maximum allowed speed of players and zombies. */
-    private static final float MAX_SPEED = 5.0f;
+    /** The maximum allowed walking speed of players and zombies. */
+    private static final float MAX_WALK_SPEED = 5.0f;
     /** The acceleration of a player or zombie walking. */
     private static final float WALKING_ACCELERATION = 5.0f;
+    /** The maximum allowed running speed of the player on the ground. */
+    private static final float MAX_RUN_SPEED = 7.0f;
+    /** The acceleration of the player running on the ground. */
+    private static final float RUNNING_ACCELERATION = 6.0f;
     /** Horizontal deceleration when no directional key is held on the ground (tiles/s^2). */
     private static final float GROUND_DECEL = 30.0f;
     /** Horizontal deceleration when no directional key is held in the air (tiles/s^2). */
@@ -160,26 +164,36 @@ public class PhysicsSystem {
             var body = collision.body();
             var vel = body.getLinearVelocity();
 
+            boolean grounded = collision.isGrounded();
+            boolean wantsRun = controllable.isRunHeld() && grounded;
+            controllable.setRunning(wantsRun && controllable.getMovingX() != 0);
+            float maxSpeed = wantsRun ? MAX_RUN_SPEED : MAX_WALK_SPEED;
+            float accel = wantsRun ? RUNNING_ACCELERATION : WALKING_ACCELERATION;
+
             if (controllable.isMovingRight()) {
                 if (vel.x < 0f) {
-                    decelerateHorizontally(body, vel.x, vel.y,
-                        collision.isGrounded() ? GROUND_TURN_DECEL : AIR_TURN_DECEL);
-                } else if (vel.x < MAX_SPEED) {
-                    body.applyForceToCenter(WALKING_ACCELERATION, 0f, true);
+                    decelerateHorizontallyToward(body, vel.x, vel.y, 0f,
+                        grounded ? GROUND_TURN_DECEL : AIR_TURN_DECEL);
+                } else if (vel.x < maxSpeed) {
+                    body.applyForceToCenter(accel, 0f, true);
+                } else if (grounded && vel.x > maxSpeed) {
+                    decelerateHorizontallyToward(body, vel.x, vel.y, maxSpeed, GROUND_DECEL);
                 }
             } else if (controllable.isMovingLeft()) {
                 if (vel.x > 0f) {
-                    decelerateHorizontally(body, vel.x, vel.y,
-                        collision.isGrounded() ? GROUND_TURN_DECEL : AIR_TURN_DECEL);
-                } else if (vel.x > -MAX_SPEED) {
-                    body.applyForceToCenter(-WALKING_ACCELERATION, 0f, true);
+                    decelerateHorizontallyToward(body, vel.x, vel.y, 0f,
+                        grounded ? GROUND_TURN_DECEL : AIR_TURN_DECEL);
+                } else if (vel.x > -maxSpeed) {
+                    body.applyForceToCenter(-accel, 0f, true);
+                } else if (grounded && vel.x < -maxSpeed) {
+                    decelerateHorizontallyToward(body, vel.x, vel.y, -maxSpeed, GROUND_DECEL);
                 }
             } else if (vel.x != 0f) {
-                decelerateHorizontally(body, vel.x, vel.y,
-                    collision.isGrounded() ? GROUND_DECEL : AIR_DECEL);
+                decelerateHorizontallyToward(body, vel.x, vel.y, 0f,
+                    grounded ? GROUND_DECEL : AIR_DECEL);
             }
 
-            controllable.updateJumpTimers(TIME_STEP, collision.isGrounded());
+            controllable.updateJumpTimers(TIME_STEP, grounded);
             if (controllable.consumeJumpIfReady() && gravityY < 0f) {
                 float ascentGravity = -gravityY * ASCENT_GRAVITY_MULTIPLIER;
                 float targetVy = (float) Math.sqrt(2.0 * ascentGravity * JUMP_HEIGHT_TILES);
@@ -208,9 +222,17 @@ public class PhysicsSystem {
         }
     }
 
-    private static void decelerateHorizontally(Body body, float vx, float vy, float decel) {
+    private static void decelerateHorizontallyToward(
+        Body body,
+        float vx,
+        float vy,
+        float targetVx,
+        float decel
+    ) {
         float step = decel * TIME_STEP;
-        float nextVx = vx > 0f ? Math.max(0f, vx - step) : Math.min(0f, vx + step);
+        float nextVx = vx > targetVx
+            ? Math.max(targetVx, vx - step)
+            : Math.min(targetVx, vx + step);
         body.setLinearVelocity(nextVx, vy);
     }
 

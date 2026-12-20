@@ -21,6 +21,9 @@ public class ControllableComponent implements Component {
     private int movingY;
     private boolean left; // Left is being held
     private boolean right; // Right is being held
+    private boolean shiftLeft;
+    private boolean shiftRight;
+    private boolean running;
 
     private float jumpBufferTimer;
     private float coyoteTimer;
@@ -42,6 +45,30 @@ public class ControllableComponent implements Component {
     public boolean isMovingRight() { return movingX == 1; }
     public boolean isMovingUp() { return movingY == 1; }
     public boolean isMovingDown() { return movingY == -1; }
+    /** True while either Shift key is held down. */
+    public boolean isRunHeld() { return shiftLeft || shiftRight; }
+    /** True when actively running (Shift held, moving horizontally, and grounded). */
+    public boolean isRunning() { return running; }
+
+    public void setRunning(boolean running) {
+        this.running = running;
+    }
+
+    public void startHoldingShiftLeft() {
+        this.shiftLeft = true;
+    }
+
+    public void stopHoldingShiftLeft() {
+        this.shiftLeft = false;
+    }
+
+    public void startHoldingShiftRight() {
+        this.shiftRight = true;
+    }
+
+    public void stopHoldingShiftRight() {
+        this.shiftRight = false;
+    }
 
     public void startMovingLeft() {
         this.left = true;
@@ -101,6 +128,7 @@ public class ControllableComponent implements Component {
         this.left = false;
         this.right = false;
         this.movingX = 0;
+        this.running = false;
     }
 
     public void startMovingUp() { this.movingY = 1; }
@@ -108,6 +136,8 @@ public class ControllableComponent implements Component {
     public void stopMovingVertically() { this.movingY = 0; }
     public void stopMoving() {
         stopMovingHorizontally();
+        this.shiftLeft = false;
+        this.shiftRight = false;
         this.movingY = 0;
     }
 }

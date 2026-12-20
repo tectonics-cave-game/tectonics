@@ -40,6 +40,14 @@ public class PlayerInputProcessor extends InputAdapter {
             controls.stopMovingRight();
             return true;
         }
+        if (keycode == Input.Keys.SHIFT_LEFT) {
+            controls.stopHoldingShiftLeft();
+            return true;
+        }
+        if (keycode == Input.Keys.SHIFT_RIGHT) {
+            controls.stopHoldingShiftRight();
+            return true;
+        }
         return false;
     }
 
@@ -60,6 +68,14 @@ public class PlayerInputProcessor extends InputAdapter {
         }
         if (keycode == Input.Keys.D) {
             controls.startMovingRight();
+            return true;
+        }
+        if (keycode == Input.Keys.SHIFT_LEFT) {
+            controls.startHoldingShiftLeft();
+            return true;
+        }
+        if (keycode == Input.Keys.SHIFT_RIGHT) {
+            controls.startHoldingShiftRight();
             return true;
         }
         return false;

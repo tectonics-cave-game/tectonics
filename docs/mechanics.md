@@ -16,6 +16,14 @@ The player may:
   * Tentatively does *not* leave behind a climbable rope entity.
 * Throw a rock
 
+### Running
+
+Holding Shift while moving horizontally on the ground puts the player into a running state (standing still while holding Shift or being airborne does not count as running):
+
+* **Walk:** max speed `5.0` tiles/s, horizontal force `5.0`.
+* **Run:** max speed `7.0` tiles/s, horizontal force `6.0` (only accelerates past walking speed while grounded).
+* **Releasing Shift:** on the ground, speed smoothly decelerates back down toward walking speed at `30.0` tiles/s². In the air, horizontal momentum above walking speed is maintained until landing.
+
 ### Coyote time
 
 After walking off a ledge without jumping, the player retains a brief `0.08 s` grace period during which a jump input is still allowed as if they were grounded. The timer resets whenever the player is grounded and is consumed immediately when a jump fires.
@@ -33,11 +41,11 @@ Gravity is stronger while falling than while rising so jumps feel snappy rather 
 
 ### Maximum jump height
 
-A full jump reaches a peak height of **`3.5` tiles** (derived from the effective ascent gravity so launch velocity is `~12.96` tiles/s). Holding jump through the ascent reaches full height; releasing jump early while still moving upward multiplies vertical velocity by `0.5`, cutting the remaining rise for a shorter hop. At full horizontal speed (`5.0` tiles/s), a full jump covers roughly `5` tiles horizontally.
+A full jump reaches a peak height of **`3.5` tiles** (derived from the effective ascent gravity so launch velocity is `~12.96` tiles/s). Holding jump through the ascent reaches full height; releasing jump early while still moving upward multiplies vertical velocity by `0.5`, cutting the remaining rise for a shorter hop. At full walking speed (`5.0` tiles/s), a full jump covers roughly `5` tiles horizontally (roughly `7` tiles at full running speed, `7.0` tiles/s).
 
 ### Air control
 
-While airborne, the player can accelerate left or right up to `MAX_SPEED` (`5.0` tiles/s) using the same horizontal walking force (`5.0`) as on the ground, and keeps horizontal momentum on landing (no impact-friction stop). Air deceleration is intentionally looser than ground deceleration:
+While airborne, the player can accelerate left or right up to walking speed (`5.0` tiles/s) using the horizontal walking force (`5.0`). Holding Shift mid-air does not accelerate past walking speed, though speed carried from a running jump is preserved until landing (no impact-friction stop). Air deceleration is intentionally looser than ground deceleration:
 
 * **Stopping (no directional input):** `4.0` tiles/s² in the air (vs. `30.0` tiles/s² on the ground).
 * **Reversing direction:** `15.0` tiles/s² in the air (vs. `35.0` tiles/s² on the ground).
