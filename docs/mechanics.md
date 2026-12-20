@@ -16,6 +16,32 @@ The player may:
   * Tentatively does *not* leave behind a climbable rope entity.
 * Throw a rock
 
+### Coyote time
+
+After walking off a ledge without jumping, the player retains a brief `0.08 s` grace period during which a jump input is still allowed as if they were grounded. The timer resets whenever the player is grounded and is consumed immediately when a jump fires.
+
+### Jump buffering
+
+If the player presses jump up to `0.08 s` before touching the ground, the press is buffered and automatically executes on the first tick they become grounded. The buffer is consumed immediately when the jump fires.
+
+### Asymmetric jump gravity
+
+Gravity is stronger while falling than while rising so jumps feel snappy rather than floaty. Relative to world gravity (`-2.0` tiles/s²), the effective multipliers are:
+
+* **Ascending (`vy > 0`):** `12×` (`24.0` tiles/s², `~0.54 s` to peak).
+* **Falling (`vy < 0`):** `16×` (`32.0` tiles/s², `~0.47 s` to fall back down).
+
+### Maximum jump height
+
+A full jump reaches a peak height of **`3.5` tiles** (derived from the effective ascent gravity so launch velocity is `~12.96` tiles/s). Holding jump through the ascent reaches full height; releasing jump early while still moving upward multiplies vertical velocity by `0.5`, cutting the remaining rise for a shorter hop. At full horizontal speed (`5.0` tiles/s), a full jump covers roughly `5` tiles horizontally.
+
+### Air control
+
+While airborne, the player can accelerate left or right up to `MAX_SPEED` (`5.0` tiles/s) using the same horizontal walking force (`5.0`) as on the ground, and keeps horizontal momentum on landing (no impact-friction stop). Air deceleration is intentionally looser than ground deceleration:
+
+* **Stopping (no directional input):** `4.0` tiles/s² in the air (vs. `30.0` tiles/s² on the ground).
+* **Reversing direction:** `15.0` tiles/s² in the air (vs. `35.0` tiles/s² on the ground).
+
 ## Tiles
 
 There are these kinds of tiles:
