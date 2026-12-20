@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Family;
 
 import game.tectonics.components.AnimatedComponent;
+import game.tectonics.components.BatComponent;
 import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
 import game.tectonics.components.PositionComponent;
@@ -13,6 +14,8 @@ import game.tectonics.components.VisibleComponent;
 public final class Mapper {
     public static final ComponentMapper<AnimatedComponent> animated
         = ComponentMapper.getFor(AnimatedComponent.class);
+    public static final ComponentMapper<BatComponent> bat
+        = ComponentMapper.getFor(BatComponent.class);
     public static final ComponentMapper<CollisionComponent>  collision
         = ComponentMapper.getFor(CollisionComponent.class);
     public static final ComponentMapper<ControllableComponent>  controllable
@@ -25,6 +28,9 @@ public final class Mapper {
     /** entities that are animated and visible. */
     public static final Family animatedFamily
         = Family.all(AnimatedComponent.class, VisibleComponent.class).get();
+    /** bat entities with physics collision and position. */
+    public static final Family batFamily
+        = Family.all(BatComponent.class, CollisionComponent.class, PositionComponent.class).get();
     /** entities with a position and collision. */
     public static final Family collidableFamily
         = Family.all(CollisionComponent.class, PositionComponent.class).get();

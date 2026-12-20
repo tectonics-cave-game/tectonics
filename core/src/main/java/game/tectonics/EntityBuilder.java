@@ -18,6 +18,7 @@ import com.badlogic.gdx.physics.box2d.PolygonShape;
 import com.badlogic.gdx.physics.box2d.Shape;
 import com.badlogic.gdx.physics.box2d.World;
 import game.tectonics.components.AnimatedComponent;
+import game.tectonics.components.BatComponent;
 import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
 import game.tectonics.components.PositionComponent;
@@ -42,6 +43,9 @@ public final class EntityBuilder {
     // empty space around a sprite does not trigger an unfair cavern reset.
     private static final float COMBAT_SENSOR_WIDTH_SCALE = 0.85f;
     private static final float COMBAT_SENSOR_HEIGHT_SCALE = 0.9f;
+    // Match trimmed pixel bounds inside the 32x32 bat frames so empty margins aren't lethal.
+    public static final float BAT_HITBOX_WIDTH_SCALE = 0.75f;
+    private static final float BAT_HITBOX_HEIGHT_SCALE = 0.6f;
 
     private final Engine engine;
     private final World world;
@@ -74,7 +78,7 @@ public final class EntityBuilder {
             PLAYER_WIDTH * COMBAT_SENSOR_WIDTH_SCALE,
             PLAYER_HEIGHT * COMBAT_SENSOR_HEIGHT_SCALE,
             CollisionCategories.PLAYER_HURTBOX,
-            CollisionCategories.ZOMBIE_HITBOX,
+            (short) (CollisionCategories.ZOMBIE_HITBOX | CollisionCategories.BAT_HITBOX),
             new CollisionComponent.PlayerHurtbox()
         );
         Entity player = engine.createEntity();
@@ -210,17 +214,58 @@ public final class EntityBuilder {
      */
     public Entity buildBat(float posX, float posY) {
         Entity bat = engine.createEntity();
+        BatComponent batComponent = new BatComponent();
+        Body body = buildBatBody(posX, posY, batComponent);
         AnimatedComponent animated = assets.buildBatAnimation();
 
         Sprite sprite = new Sprite(animated.getCurrentFrame());
         sprite.setSize(BAT_WIDTH, BAT_HEIGHT);
 
-        bat.add(new PositionComponent(posX, posY));
+        bat.add(batComponent);
+        bat.add(new CollisionComponent(body));
+        bat.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         bat.add(new VisibleComponent(sprite));
         bat.add(animated);
 
         engine.addEntity(bat);
         return bat;
+    }
+
+    /**
+     * Creates a kinematic bat body (unaffected by gravity and terrain while alive)
+     * with a terrain-only solid fixture for landing after death and a lethal hitbox sensor.
+     */
+    private Body buildBatBody(float posX, float posY, BatComponent batComponent) {
+        BodyDef bodyDef = new BodyDef();
+        bodyDef.type = BodyDef.BodyType.KinematicBody;
+        bodyDef.fixedRotation = true;
+        bodyDef.position.set(posX, posY);
+        Body body = world.createBody(bodyDef);
+
+        float hitboxWidth = BAT_WIDTH * BAT_HITBOX_WIDTH_SCALE;
+        float hitboxHeight = BAT_HEIGHT * BAT_HITBOX_HEIGHT_SCALE;
+
+        FixtureDef solidDef = new FixtureDef();
+        solidDef.density = 1.0f;
+        solidDef.friction = 1.0f;
+        solidDef.filter.categoryBits = CollisionCategories.BAT;
+        solidDef.filter.maskBits = CollisionCategories.TERRAIN;
+        PolygonShape solidShape = new PolygonShape();
+        solidShape.setAsBox(hitboxWidth / 2f, hitboxHeight / 2f);
+        solidDef.shape = solidShape;
+        body.createFixture(solidDef).setUserData(new CollisionComponent.BatBody(batComponent));
+        solidShape.dispose();
+
+        addSensorBox(
+            body,
+            hitboxWidth,
+            hitboxHeight,
+            CollisionCategories.BAT_HITBOX,
+            CollisionCategories.PLAYER_HURTBOX,
+            new CollisionComponent.BatHitbox()
+        );
+
+        return body;
     }
 
     /** builds a zombie entity.

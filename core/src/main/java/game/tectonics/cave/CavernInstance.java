@@ -42,7 +42,7 @@ public class CavernInstance {
         // Temporary test bat and zombie to verify atlas animations.
         entityBuilder.buildBat(20f, 12f);
         entityBuilder.buildZombie(23f, 15f);
-        this.physics = new PhysicsSystem(engine, world);
+        this.physics = new PhysicsSystem(engine, world, player);
     }
 
     public static CavernInstance instantiateCavern(Assets assets, Cavern cavern) {

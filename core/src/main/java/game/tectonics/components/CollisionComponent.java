@@ -20,6 +20,18 @@ public class CollisionComponent implements Component {
      */
     public record ZombieHitbox() {}
 
+    /**
+     * Marker placed in Box2D fixture userData for a bat's damage-dealing sensor.
+     * Carries no fields because any contact with the player hurtbox resets the cavern.
+     */
+    public record BatHitbox() {}
+
+    /**
+     * Marker placed in Box2D fixture userData for a bat's terrain-only solid fixture
+     * so falling bats transition to DEAD when contacting the floor.
+     */
+    public record BatBody(BatComponent bat) {}
+
     private final Body body;
     private int groundContacts;
 

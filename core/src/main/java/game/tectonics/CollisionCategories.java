@@ -26,6 +26,15 @@ public final class CollisionCategories {
     /** Zombie sensor fixture used to detect lethal overlap with the player. */
     public static final short ZOMBIE_HITBOX = 0x0010;
 
+    /** Bat sensor fixture used to detect lethal overlap with the player. */
+    public static final short BAT_HITBOX = 0x0040;
+
+    /**
+     * Solid bat body fixture (only interacts with terrain once a dying bat
+     * switches from KinematicBody to DynamicBody to land on the floor).
+     */
+    public static final short BAT = 0x0080;
+
     /**
      * Ground-detection foot sensors. Kept separate from PLAYER/ZOMBIE so standing on
      * or brushing another entity never triggers a grounded contact.
