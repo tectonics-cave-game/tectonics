@@ -40,6 +40,21 @@ public class GameInstance {
      */
     public void update(float delta) {
         cavern.update(delta);
+        // Safe to dispose and recreate the Box2D world here because cavern.update has finished stepping.
+        if (cavern.isResetRequested()) {
+            resetCavern();
+        }
+    }
+
+    /**
+     * Disposes the active cavern instance and replaces it with a fresh instance of
+     * the same {@link game.tectonics.cave.Cavern} definition.
+     */
+    public void resetCavern() {
+        // Save the immutable Cavern definition before disposing the active instance.
+        var current = cavern.getCavern();
+        cavern.dispose();
+        cavern = CavernInstance.instantiateCavern(assets, current);
     }
 
     public Assets getAssets() { return assets; }

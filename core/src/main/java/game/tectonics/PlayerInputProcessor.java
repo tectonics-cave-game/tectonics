@@ -1,33 +1,43 @@
 package game.tectonics;
 
+import java.util.function.Supplier;
+
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 
 import game.tectonics.components.ControllableComponent;
 
 public class PlayerInputProcessor extends InputAdapter {
-    private final ControllableComponent controllableComponent;
+    // Look up controls dynamically so input stays attached after a cavern reset
+    // replaces the player entity and its ControllableComponent.
+    private final Supplier<ControllableComponent> controlsSupplier;
 
-    public PlayerInputProcessor(ControllableComponent controllableComponent) {
-        this.controllableComponent = controllableComponent;
+    /**
+     * Creates an input processor backed by a supplier for the active player controls.
+     *
+     * @param controlsSupplier returns the current cavern instance's player controls
+     */
+    public PlayerInputProcessor(Supplier<ControllableComponent> controlsSupplier) {
+        this.controlsSupplier = controlsSupplier;
     }
 
     @Override
     public boolean keyUp(int keycode) {
+        ControllableComponent controls = controlsSupplier.get();
         if (keycode == Input.Keys.SPACE) {
-            controllableComponent.releaseJump();
+            controls.releaseJump();
             return true;
         }
         if (keycode == Input.Keys.A) {
-            controllableComponent.stopMovingLeft();
+            controls.stopMovingLeft();
             return true;
         }
-        if (keycode == Input.Keys.S &&  controllableComponent.isMovingDown()) {
-            controllableComponent.stopMovingVertically();
+        if (keycode == Input.Keys.S && controls.isMovingDown()) {
+            controls.stopMovingVertically();
             return true;
         }
         if (keycode == Input.Keys.D) {
-            controllableComponent.stopMovingRight();
+            controls.stopMovingRight();
             return true;
         }
         return false;
@@ -35,20 +45,21 @@ public class PlayerInputProcessor extends InputAdapter {
 
     @Override
     public boolean keyDown(int keycode) {
+        ControllableComponent controls = controlsSupplier.get();
         if (keycode == Input.Keys.SPACE) {
-            controllableComponent.requestJump();
+            controls.requestJump();
             return true;
         }
         if (keycode == Input.Keys.A) {
-            controllableComponent.startMovingLeft();
+            controls.startMovingLeft();
             return true;
         }
         if (keycode == Input.Keys.S) {
-            controllableComponent.startMovingDown();
+            controls.startMovingDown();
             return true;
         }
         if (keycode == Input.Keys.D) {
-            controllableComponent.startMovingRight();
+            controls.startMovingRight();
             return true;
         }
         return false;

@@ -38,6 +38,11 @@ public final class EntityBuilder {
     public static final float BAT_WIDTH = 2f;
     public static final float BAT_HEIGHT = 2f;
 
+    // Slightly shrink combat sensors relative to the solid capsule so grazing
+    // empty space around a sprite does not trigger an unfair cavern reset.
+    private static final float COMBAT_SENSOR_WIDTH_SCALE = 0.85f;
+    private static final float COMBAT_SENSOR_HEIGHT_SCALE = 0.9f;
+
     private final Engine engine;
     private final World world;
     private final Assets assets;
@@ -54,13 +59,26 @@ public final class EntityBuilder {
      * @param posY starting y positin
      */
     public Entity buildPlayer(float posX, float posY) {
-        Body body = buildPlayerBody(posX, posY);
+        Body body = buildCapsuleBody(
+            posX,
+            posY,
+            PLAYER_WIDTH,
+            PLAYER_HEIGHT,
+            CollisionCategories.PLAYER,
+            CollisionCategories.TERRAIN
+        );
         CollisionComponent collision = new CollisionComponent(body);
         addFootSensor(body, collision, PLAYER_WIDTH, PLAYER_HEIGHT);
+        addSensorBox(
+            body,
+            PLAYER_WIDTH * COMBAT_SENSOR_WIDTH_SCALE,
+            PLAYER_HEIGHT * COMBAT_SENSOR_HEIGHT_SCALE,
+            CollisionCategories.PLAYER_HURTBOX,
+            CollisionCategories.ZOMBIE_HITBOX,
+            new CollisionComponent.PlayerHurtbox()
+        );
         Entity player = engine.createEntity();
-        // It's often desirable to have separate hitboxes and hurtboxes or have
-        // a different hitbox/hurtbox than the texture, but it's a good first
-        // approximation.
+        // Separate solid collision (above) from damage detection (hurtbox sensor).
         player.add(new ControllableComponent());
         player.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         player.add(new VisibleComponent(assets.makePlayerSprite()));
@@ -69,54 +87,119 @@ public final class EntityBuilder {
         return player;
     }
 
-    private Body buildPlayerBody(float posX, float posY) {
-        // Add a dynamic body for the player.
+    /**
+     * Creates a non-rotating dynamic capsule body (a center box capped by top and bottom
+     * circles) with the given dimensions and Box2D collision filter applied to all fixtures.
+     *
+     * @param posX starting x position
+     * @param posY starting y position
+     * @param width full capsule width in tiles
+     * @param height full capsule height in tiles
+     * @param categoryBits collision category assigned to every solid fixture on the body
+     * @param maskBits collision mask specifying which categories the solid body collides with
+     */
+    private Body buildCapsuleBody(
+        float posX,
+        float posY,
+        float width,
+        float height,
+        short categoryBits,
+        short maskBits
+    ) {
         BodyDef bodyDef = new BodyDef();
         bodyDef.type = BodyDef.BodyType.DynamicBody;
         bodyDef.fixedRotation = true; // Prevent bodyDef from rolling
         bodyDef.linearDamping = 0.0f;
         bodyDef.position.set(
-            // I already forgot why we're subtracting PLAYER_WIDTH / 2f.
+            // I already forgot why we're subtracting width / 2f.
             // Treat as sus if something isn't working right.
-            posX - PLAYER_WIDTH / 2f,
-            posY - PLAYER_HEIGHT / 2f
+            posX - width / 2f,
+            posY - height / 2f
         );
 
-        // NOTE: this takes half-widths and half-heights. Divide by two!
-        float radius = PLAYER_WIDTH / 2f; 
-        float boxHalfHeight = (PLAYER_HEIGHT - PLAYER_WIDTH) / 2f;
+        // NOTE: Box2D setAsBox takes half-widths and half-heights, so divide by two.
+        float radius = width / 2f;
+        float boxHalfHeight = (height - width) / 2f;
 
         Body body = world.createBody(bodyDef);
 
-        // Middle Rectangle
+        // Share the same filter and zero friction across all three capsule fixtures so
+        // neither the box nor the rounded caps catch on walls or collide with excluded entities.
+        FixtureDef fixtureDef = new FixtureDef();
+        fixtureDef.friction = 0.0f;
+        fixtureDef.filter.categoryBits = categoryBits;
+        fixtureDef.filter.maskBits = maskBits;
+
+        // Middle rectangle (only the center box carries density/mass).
         PolygonShape box = new PolygonShape();
         box.setAsBox(radius, boxHalfHeight);
-        body.createFixture(box, 1.0f).setFriction(0.0f); // Only the center box has density
+        fixtureDef.shape = box;
+        fixtureDef.density = 1.0f;
+        body.createFixture(fixtureDef);
         box.dispose();
 
         CircleShape circle = new CircleShape();
         circle.setRadius(radius);
-        
+        fixtureDef.shape = circle;
+        fixtureDef.density = 0.0f;
+
         // Top circle
         circle.setPosition(new Vector2(0f, boxHalfHeight));
-        body.createFixture(circle, 0.0f).setFriction(0.0f);
+        body.createFixture(fixtureDef);
         // Bottom circle
         circle.setPosition(new Vector2(0f, -boxHalfHeight));
-        body.createFixture(circle, 0.0f).setFriction(0.0f);
+        body.createFixture(fixtureDef);
 
         circle.dispose();
 
         return body;
     }
 
+    /**
+     * Attaches a narrow foot sensor beneath a capsule body that only detects terrain
+     * contacts to determine whether the entity is grounded.
+     */
     private void addFootSensor(Body body, CollisionComponent collision, float width, float height) {
         FixtureDef sensorDef = new FixtureDef();
         sensorDef.isSensor = true;
+        sensorDef.filter.categoryBits = CollisionCategories.FOOT_SENSOR;
+        sensorDef.filter.maskBits = CollisionCategories.TERRAIN;
         PolygonShape sensorShape = new PolygonShape();
         // Narrower than the capsule so brushing a vertical wall doesn't count as grounded.
         sensorShape.setAsBox(width * 0.35f, 0.05f, new Vector2(0f, -height / 2f), 0f);
         sensorDef.shape = sensorShape;
         body.createFixture(sensorDef).setUserData(new CollisionComponent.FootSensor(collision));
+        sensorShape.dispose();
+    }
+
+    /**
+     * Attaches a centered rectangular sensor fixture for non-blocking overlap detection
+     * (such as hurtboxes and hitboxes).
+     *
+     * @param body body that owns the sensor fixture
+     * @param width full sensor width in tiles
+     * @param height full sensor height in tiles
+     * @param categoryBits collision category of this sensor
+     * @param maskBits collision mask specifying which categories trigger overlap callbacks
+     * @param userData marker object stored on the fixture for contact dispatch
+     */
+    private void addSensorBox(
+        Body body,
+        float width,
+        float height,
+        short categoryBits,
+        short maskBits,
+        Object userData
+    ) {
+        FixtureDef sensorDef = new FixtureDef();
+        sensorDef.isSensor = true;
+        sensorDef.filter.categoryBits = categoryBits;
+        sensorDef.filter.maskBits = maskBits;
+        PolygonShape sensorShape = new PolygonShape();
+        // Box2D setAsBox expects half-width and half-height.
+        sensorShape.setAsBox(width / 2f, height / 2f);
+        sensorDef.shape = sensorShape;
+        body.createFixture(sensorDef).setUserData(userData);
         sensorShape.dispose();
     }
 
@@ -140,18 +223,37 @@ public final class EntityBuilder {
         return bat;
     }
 
+    /** builds a zombie entity.
+     *
+     * @param posX starting x positin
+     * @param posY starting y positin
+     */
     public Entity buildZombie(float posX, float posY) {
         Entity zombie = engine.createEntity();
-        Body body = buildPlayerBody(posX, posY);
+        Body body = buildCapsuleBody(
+            posX,
+            posY,
+            ZOMBIE_WIDTH,
+            ZOMBIE_HEIGHT,
+            CollisionCategories.ZOMBIE,
+            CollisionCategories.TERRAIN
+        );
         CollisionComponent collision = new CollisionComponent(body);
-        addFootSensor(body, collision, PLAYER_WIDTH, PLAYER_HEIGHT);
-
+        addFootSensor(body, collision, ZOMBIE_WIDTH, ZOMBIE_HEIGHT);
+        addSensorBox(
+            body,
+            ZOMBIE_WIDTH * COMBAT_SENSOR_WIDTH_SCALE,
+            ZOMBIE_HEIGHT * COMBAT_SENSOR_HEIGHT_SCALE,
+            CollisionCategories.ZOMBIE_HITBOX,
+            CollisionCategories.PLAYER_HURTBOX,
+            new CollisionComponent.ZombieHitbox()
+        );
 
         AnimatedComponent animated = assets.buildZombieAnimation();
         Sprite sprite = new Sprite(animated.getCurrentFrame());
         sprite.setSize(ZOMBIE_WIDTH, ZOMBIE_HEIGHT);
 
-        zombie.addAndReturn(new PositionComponent(posX, posY));
+        zombie.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         zombie.add(collision);
         zombie.add(new ControllableComponent());
         zombie.add(new VisibleComponent(sprite));

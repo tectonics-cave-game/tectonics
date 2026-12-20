@@ -11,6 +11,7 @@ import com.badlogic.gdx.physics.box2d.Box2DDebugRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import game.tectonics.cave.Cavern;
+import game.tectonics.components.ControllableComponent;
 import game.tectonics.systems.VisibleSystem;
 
 /**
@@ -47,7 +48,7 @@ public class GameScreen implements Screen {
     public GameScreen(GameInstance instance) {
         this.instance = instance;
         var cavern = instance.getCavernInstance();
-        this.visibleSystem = new VisibleSystem(cavern.getEngine());
+        this.visibleSystem = new VisibleSystem();
         this.camera = new OrthographicCamera();
         this.viewport = new FitViewport(VIEWPORT_WIDTH_TILES, VIEWPORT_HEIGHT_TILES, camera);
         // We don't use negative tile coordinates, so make sure only positive coordinates are in view.
@@ -73,7 +74,8 @@ public class GameScreen implements Screen {
             new InputMultiplexer(
                 new DebugInputProcessor(),
                 new PlayerInputProcessor(
-                    instance.getCavernInstance().getPlayerControls())));
+                    // Resolve controls per input event so resets don't leave input dead.
+                    () -> instance.getCavernInstance().getPlayerControls())));
     }
 
     @Override
@@ -82,15 +84,54 @@ public class GameScreen implements Screen {
         // This seems unlikely to me as this game is very mechanically light, but in the
         // mean time it also helps with us not dealing with pauses or minimization properly yet.
         delta = Math.min(delta, 0.25f);
+        // Save the previous cavern and controls before update in case a reset disposes them.
+        var previousCavern = instance.getCavernInstance();
+        var previousControls = previousCavern.getPlayerControls();
+
         // logic
         instance.update(delta);
+        var currentCavern = instance.getCavernInstance();
+        if (currentCavern != previousCavern) {
+            syncHeldMovementKeys(previousControls, currentCavern.getPlayerControls());
+        }
 
         // drawing
         viewport.apply();
         ScreenUtils.clear(Color.BLACK);
         renderMap();
-        visibleSystem.render(camera, delta);
+        visibleSystem.render(currentCavern.getEngine(), camera, delta);
         renderPhysicsDebugging();
+    }
+
+    /**
+     * Re-applies movement keys that are currently held down onto the new player's controls
+     * after a cavern reset so the player does not have to release and re-press keys.
+     *
+     * @param previous controls from the cavern instance that was just replaced
+     * @param next controls for the newly instantiated cavern's player
+     */
+    private void syncHeldMovementKeys(ControllableComponent previous, ControllableComponent next) {
+        boolean leftHeld = Gdx.input.isKeyPressed(Keys.A);
+        boolean rightHeld = Gdx.input.isKeyPressed(Keys.D);
+        if (leftHeld && rightHeld) {
+            // Register the previously active direction last to preserve last-pressed-wins behavior.
+            if (previous.isMovingLeft()) {
+                next.startMovingRight();
+                next.startMovingLeft();
+            } else {
+                next.startMovingLeft();
+                next.startMovingRight();
+            }
+        } else if (leftHeld) {
+            next.startMovingLeft();
+        } else if (rightHeld) {
+            next.startMovingRight();
+        }
+        if (Gdx.input.isKeyPressed(Keys.S)) {
+            next.startMovingDown();
+        }
+        // Intentionally do not carry over Space so holding jump during a collision
+        // does not trigger an unintended jump immediately on respawn.
     }
 
     /** render the tile map of the current cavern. */

@@ -66,6 +66,12 @@ public class PhysicsSystem {
      */
     private double accumulatedTime;
 
+    /**
+     * Set when a player hurtbox overlaps a zombie hitbox during a physics step.
+     * Checked outside {@code world.step} because Box2D locks the world during callbacks.
+     */
+    private boolean resetRequested;
+
     /** PhysicsSystem does not take ownership of or dispose of Engine or World. */
     public PhysicsSystem(Engine engine, World world) {
         this.engine = engine;
@@ -77,8 +83,13 @@ public class PhysicsSystem {
         world.setContactListener(new ContactListener() {
             @Override
             public void beginContact(Contact contact) {
-                handleGroundContact(contact.getFixtureA(), contact.getFixtureB(), true);
-                handleGroundContact(contact.getFixtureB(), contact.getFixtureA(), true);
+                Fixture a = contact.getFixtureA();
+                Fixture b = contact.getFixtureB();
+                handleGroundContact(a, b, true);
+                handleGroundContact(b, a, true);
+                // Box2D does not guarantee fixture order in contacts, so check both pairings.
+                handlePlayerZombieContact(a, b);
+                handlePlayerZombieContact(b, a);
             }
 
             @Override
@@ -106,11 +117,36 @@ public class PhysicsSystem {
         }
     }
 
+    /**
+     * Flags a cavern reset if the given ordered pair of fixtures represents a player
+     * hurtbox overlapping a zombie hitbox. Only sets a flag because Box2D forbids
+     * disposing or modifying bodies while {@code world.step} is running.
+     */
+    private void handlePlayerZombieContact(Fixture hurtboxCandidate, Fixture hitboxCandidate) {
+        if (hurtboxCandidate.getUserData() instanceof CollisionComponent.PlayerHurtbox
+            && hitboxCandidate.getUserData() instanceof CollisionComponent.ZombieHitbox) {
+            resetRequested = true;
+        }
+    }
+
+    /**
+     * Returns whether a player–zombie overlap has requested resetting the cavern.
+     */
+    public boolean isResetRequested() {
+        return resetRequested;
+    }
+
     public void update(float delta) {
         accumulatedTime += delta;
         while (accumulatedTime >= TIME_STEP) {
             updateControllableEntities();
             world.step(TIME_STEP, BOX2D_VELOCITY_ITERATIONS, BOX2D_POSITION_ITERATIONS);
+            if (resetRequested) {
+                // Stop immediately and clear leftover time so no extra steps run on a
+                // cavern instance that is about to be disposed and replaced.
+                accumulatedTime = 0;
+                return;
+            }
             updatePositions();
             accumulatedTime -= TIME_STEP;
         }

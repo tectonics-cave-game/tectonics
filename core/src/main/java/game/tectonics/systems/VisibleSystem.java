@@ -9,18 +9,20 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import game.tectonics.Mapper;
 
 public class VisibleSystem {
-    private final Engine engine;
     private final SpriteBatch spriteBatch;
 
-    public VisibleSystem(Engine engine) {
-        this.engine = engine;
+    /**
+     * Creates a renderer for visible entities. The active Ashley {@link Engine} is
+     * supplied per frame so cavern resets never leave this system rendering a stale engine.
+     */
+    public VisibleSystem() {
         this.spriteBatch = new SpriteBatch();
     }
 
-    /** render all entities that are visible and have a position. */
-    public void render(Camera camera, float delta) {
-        updateAnimations(delta);
-        updateControllableSpriteFacing();
+    /** render all entities that are visible and have a position in the given engine. */
+    public void render(Engine engine, Camera camera, float delta) {
+        updateAnimations(engine, delta);
+        updateControllableSpriteFacing(engine);
         spriteBatch.setProjectionMatrix(camera.combined);
         spriteBatch.begin();
         for (Entity entity : engine.getEntitiesFor(Mapper.visibleFamily)) {
@@ -44,7 +46,8 @@ public class VisibleSystem {
     }
 
     /** advance animation timers for all animated entities. */
-    private void updateAnimations(float delta) {
+    private void updateAnimations(Engine engine, float delta) {
+    //private void updateAnimations(float delta) {
         for (Entity entity : engine.getEntitiesFor(Mapper.animatedFamily)) {
             var anim = Mapper.animated.get(entity);
             anim.update(delta);
@@ -92,7 +95,8 @@ public class VisibleSystem {
     }
 
     /** make controllable sprites face the direction that they're trying to move. */
-    private void updateControllableSpriteFacing() {
+    private void updateControllableSpriteFacing(Engine engine) {
+    //private void updateControllableSpriteFacing() {
         for (Entity entity : engine.getEntitiesFor(Mapper.visibleControllable)) {
             var controls = Mapper.controllable.get(entity);
             var vis = Mapper.visible.get(entity);

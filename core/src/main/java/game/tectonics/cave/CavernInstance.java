@@ -66,6 +66,14 @@ public class CavernInstance {
         physics.update(delta);
     }
 
+    /**
+     * Returns whether gameplay logic (such as a player–zombie collision) has
+     * requested that this cavern instance be discarded and recreated.
+     */
+    public boolean isResetRequested() {
+        return physics.isResetRequested();
+    }
+
     public ControllableComponent getPlayerControls() {
         return Mapper.controllable.get(player);
     }

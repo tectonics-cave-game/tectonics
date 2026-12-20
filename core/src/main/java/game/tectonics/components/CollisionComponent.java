@@ -8,6 +8,18 @@ public class CollisionComponent implements Component {
     /** Marker placed in Box2D fixture userData for foot ground-detection sensors. */
     public record FootSensor(CollisionComponent collision) {}
 
+    /**
+     * Marker placed in Box2D fixture userData for the player's damage-receiving sensor.
+     * Carries no fields because any contact with a zombie hitbox resets the cavern.
+     */
+    public record PlayerHurtbox() {}
+
+    /**
+     * Marker placed in Box2D fixture userData for a zombie's damage-dealing sensor.
+     * Carries no fields because any contact with the player hurtbox resets the cavern.
+     */
+    public record ZombieHitbox() {}
+
     private final Body body;
     private int groundContacts;
 
