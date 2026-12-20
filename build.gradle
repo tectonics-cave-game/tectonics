@@ -35,11 +35,18 @@ configure(subprojects) {
   }
 }
 
+apply plugin: 'base'
+
+def rawAssetsDir = file('raw-assets')
 def rawSpritesDir = file('raw-assets/sprites')
 def splitSpritesDir = layout.buildDirectory.dir('generated/sprites').get().asFile
-def packedAssetsDir = file('assets/packed')
+def packedSpritesDir = layout.buildDirectory.dir('generated/packed').get().asFile
 def assetsDir = file('assets')
 def assetsListFile = file('assets/assets.txt')
+
+tasks.named('clean', Delete).configure {
+  delete(assetsDir)
+}
 
 tasks.register('splitSprites', JavaExec) {
   inputs.dir(rawSpritesDir)
@@ -57,21 +64,35 @@ tasks.register('splitSprites', JavaExec) {
 tasks.register('packTextures', JavaExec) {
   dependsOn(tasks.named('splitSprites'))
   inputs.dir(splitSpritesDir)
-  outputs.dir(packedAssetsDir)
+  outputs.dir(packedSpritesDir)
   classpath(project(':tools').sourceSets.main.runtimeClasspath)
   mainClass.set('com.badlogic.gdx.tools.texturepacker.TexturePacker')
-  args(splitSpritesDir.absolutePath, packedAssetsDir.absolutePath, 'sprites.atlas')
+  args(splitSpritesDir.absolutePath, packedSpritesDir.absolutePath, 'sprites.atlas')
   systemProperty 'java.awt.headless', 'true'
 
   doFirst {
-    delete(packedAssetsDir)
+    delete(packedSpritesDir)
+  }
+}
+
+tasks.register('syncAssets', Sync) {
+  dependsOn(tasks.named('packTextures'))
+  from(rawAssetsDir) {
+    exclude 'sprites', 'sprites/**'
+  }
+  from(packedSpritesDir) {
+    into 'packed'
+  }
+  into(assetsDir)
+  preserve {
+    include 'assets.txt'
   }
 }
 
 // From https://web.archive.org/web/20240901085440/https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
 // The article can be helpful when using assets.txt in your project.
 tasks.register('generateAssetList') {
-  dependsOn(tasks.named('packTextures'))
+  dependsOn(tasks.named('syncAssets'))
   inputs.files(fileTree(dir: assetsDir, exclude: 'assets.txt'))
   outputs.file(assetsListFile)
 
