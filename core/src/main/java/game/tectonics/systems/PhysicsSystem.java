@@ -2,6 +2,7 @@ package game.tectonics.systems;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.Contact;
@@ -10,6 +11,7 @@ import com.badlogic.gdx.physics.box2d.ContactListener;
 import com.badlogic.gdx.physics.box2d.Filter;
 import com.badlogic.gdx.physics.box2d.Fixture;
 import com.badlogic.gdx.physics.box2d.Manifold;
+import com.badlogic.gdx.physics.box2d.RayCastCallback;
 import com.badlogic.gdx.physics.box2d.World;
 import game.tectonics.CollisionCategories;
 import game.tectonics.EntityBuilder;
@@ -17,6 +19,7 @@ import game.tectonics.Mapper;
 import game.tectonics.cave.Cavern;
 import game.tectonics.components.BatComponent;
 import game.tectonics.components.CollisionComponent;
+import game.tectonics.components.GrappleComponent;
 
 public class PhysicsSystem {
     /** I don't know what this means; tweak it if physics breaks? */
@@ -62,6 +65,20 @@ public class PhysicsSystem {
     private static final float BAT_FLY_SPEED = 6.0f;
     /** Downward vertical speed of a bat during its diagonal swoop in tiles/s. */
     private static final float BAT_SWOOP_VY = -4.0f;
+    /** Maximum distance a grappling hook raycast can attach to terrain (tiles). */
+    private static final float GRAPPLE_MAX_RANGE = 8.0f;
+    /** Straight-line speed at which a grappling hook pulls the player (tiles/s). */
+    private static final float GRAPPLE_SPEED = 10.0f;
+    /** Cooldown applied after a grapple releases (seconds). */
+    private static final float GRAPPLE_COOLDOWN = 2.0f;
+    /**
+     * Distance from the anchor at which the grapple releases (tiles).
+     * Slightly exceeds the player capsule half-height (5/6) so the body center
+     * can trigger release against walls, ceilings, and floors.
+     */
+    private static final float GRAPPLE_RELEASE_DISTANCE = 1.0f;
+    /** Fallback timeout so a pull blocked on a corner always releases (seconds). */
+    private static final float GRAPPLE_MAX_PULL_TIME = 1.0f;
     /**
      * <p>The length of a time step in seconds (for physics and game logic).
      *
@@ -78,6 +95,19 @@ public class PhysicsSystem {
     private final Engine engine;
     private final World world;
     private final Entity player;
+    private final Vector2 grappleRayStart = new Vector2();
+    private final Vector2 grappleRayEnd = new Vector2();
+    private final Vector2 grappleHitPoint = new Vector2();
+    private boolean grappleHitFound;
+    private final RayCastCallback grappleRayCastCallback = (fixture, point, normal, fraction) -> {
+        if (fixture.isSensor()
+            || (fixture.getFilterData().categoryBits & CollisionCategories.TERRAIN) == 0) {
+            return -1f;
+        }
+        grappleHitPoint.set(point);
+        grappleHitFound = true;
+        return fraction;
+    };
 
     /**
      * The amount of time that has passed beyond a time step that is still
@@ -171,6 +201,7 @@ public class PhysicsSystem {
     public void update(float delta) {
         accumulatedTime += delta;
         while (accumulatedTime >= TIME_STEP) {
+            updateGrapples();
             updateControllableEntities();
             updateBatProximityTriggers();
             updateBats();
@@ -184,6 +215,72 @@ public class PhysicsSystem {
             updatePositions();
             accumulatedTime -= TIME_STEP;
         }
+    }
+
+    private void updateGrapples() {
+        for (Entity entity : engine.getEntitiesFor(Mapper.grappleFamily)) {
+            var grapple = Mapper.grapple.get(entity);
+            var body = Mapper.collision.get(entity).body();
+            var pos = body.getPosition();
+
+            grapple.tickTimers(TIME_STEP);
+
+            if (!grapple.isPulling() && grapple.consumeRequest() && !grapple.isOnCooldown()) {
+                tryStartGrapple(entity, grapple, body, pos);
+            }
+
+            if (grapple.isPulling()) {
+                updateActiveGrapplePull(grapple, body, pos);
+            }
+        }
+    }
+
+    private void tryStartGrapple(Entity entity, GrappleComponent grapple, Body body, Vector2 pos) {
+        float dx = grapple.targetX() - pos.x;
+        float dy = grapple.targetY() - pos.y;
+        float lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-6f) {
+            return;
+        }
+        float invLen = 1f / (float) Math.sqrt(lenSq);
+        float dirX = dx * invLen;
+        float dirY = dy * invLen;
+
+        grappleRayStart.set(pos.x, pos.y);
+        grappleRayEnd.set(pos.x + dirX * GRAPPLE_MAX_RANGE, pos.y + dirY * GRAPPLE_MAX_RANGE);
+        grappleHitFound = false;
+        world.rayCast(grappleRayCastCallback, grappleRayStart, grappleRayEnd);
+
+        if (!grappleHitFound || grappleHitPoint.dst(pos) <= GRAPPLE_RELEASE_DISTANCE) {
+            return;
+        }
+
+        grapple.startPull(grappleHitPoint.x, grappleHitPoint.y);
+        // Disable gravity so the pull travels in a straight line until release.
+        body.setGravityScale(0f);
+        body.setAwake(true);
+        var controllable = Mapper.controllable.get(entity);
+        if (controllable != null) {
+            controllable.clearPendingJump();
+        }
+    }
+
+    private static void updateActiveGrapplePull(GrappleComponent grapple, Body body, Vector2 pos) {
+        var anchor = grapple.getAnchor();
+        float dx = anchor.x - pos.x;
+        float dy = anchor.y - pos.y;
+        float dist = (float) Math.sqrt(dx * dx + dy * dy);
+
+        if (dist <= GRAPPLE_RELEASE_DISTANCE || grapple.getPullElapsed() >= GRAPPLE_MAX_PULL_TIME) {
+            grapple.release(GRAPPLE_COOLDOWN);
+            body.setGravityScale(1f);
+            // Leave velocity intact for slingshot release momentum.
+            return;
+        }
+
+        float invDist = 1f / dist;
+        body.setLinearVelocity(dx * invDist * GRAPPLE_SPEED, dy * invDist * GRAPPLE_SPEED);
+        body.setAwake(true);
     }
 
     /**
@@ -283,6 +380,11 @@ public class PhysicsSystem {
     private void updateControllableEntities() {
         float gravityY = world.getGravity().y;
         for (Entity entity : engine.getEntitiesFor(Mapper.controllableFamily)) {
+            var grapple = Mapper.grapple.get(entity);
+            if (grapple != null && grapple.isPulling()) {
+                // Grapple pulls cannot be canceled or bent by movement/jump inputs or extra gravity.
+                continue;
+            }
             var controllable = Mapper.controllable.get(entity);
             var collision = Mapper.collision.get(entity);
             var body = collision.body();

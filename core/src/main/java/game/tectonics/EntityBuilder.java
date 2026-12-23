@@ -21,6 +21,7 @@ import game.tectonics.components.AnimatedComponent;
 import game.tectonics.components.BatComponent;
 import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
+import game.tectonics.components.GrappleComponent;
 import game.tectonics.components.PositionComponent;
 import game.tectonics.components.VisibleComponent;
 
@@ -84,6 +85,7 @@ public final class EntityBuilder {
         Entity player = engine.createEntity();
         // Separate solid collision (above) from damage detection (hurtbox sensor).
         player.add(new ControllableComponent());
+        player.add(new GrappleComponent());
         player.add(new PositionComponent(body.getPosition().x, body.getPosition().y));
         player.add(new VisibleComponent(assets.makePlayerSprite()));
         player.add(collision);

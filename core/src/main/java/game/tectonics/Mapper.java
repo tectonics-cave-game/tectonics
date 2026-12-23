@@ -7,6 +7,7 @@ import game.tectonics.components.AnimatedComponent;
 import game.tectonics.components.BatComponent;
 import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
+import game.tectonics.components.GrappleComponent;
 import game.tectonics.components.PositionComponent;
 import game.tectonics.components.VisibleComponent;
 
@@ -20,6 +21,8 @@ public final class Mapper {
         = ComponentMapper.getFor(CollisionComponent.class);
     public static final ComponentMapper<ControllableComponent>  controllable
         = ComponentMapper.getFor(ControllableComponent.class);
+    public static final ComponentMapper<GrappleComponent> grapple
+        = ComponentMapper.getFor(GrappleComponent.class);
     public static final ComponentMapper<PositionComponent>  position
         = ComponentMapper.getFor(PositionComponent.class);
     public static final ComponentMapper<VisibleComponent> visible
@@ -31,6 +34,9 @@ public final class Mapper {
     /** bat entities with physics collision and position. */
     public static final Family batFamily
         = Family.all(BatComponent.class, CollisionComponent.class, PositionComponent.class).get();
+    /** entities capable of grappling with physics collision and position. */
+    public static final Family grappleFamily
+        = Family.all(GrappleComponent.class, CollisionComponent.class, PositionComponent.class).get();
     /** entities with a position and collision. */
     public static final Family collidableFamily
         = Family.all(CollisionComponent.class, PositionComponent.class).get();

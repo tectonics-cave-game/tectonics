@@ -4,21 +4,46 @@ import java.util.function.Supplier;
 
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
 import game.tectonics.components.ControllableComponent;
+import game.tectonics.components.GrappleComponent;
 
 public class PlayerInputProcessor extends InputAdapter {
-    // Look up controls dynamically so input stays attached after a cavern reset
-    // replaces the player entity and its ControllableComponent.
+    // Look up components dynamically so input stays attached after a cavern reset
+    // replaces the player entity and its components.
     private final Supplier<ControllableComponent> controlsSupplier;
+    private final Supplier<GrappleComponent> grappleSupplier;
+    private final Viewport viewport;
+    private final Vector2 touchWorldPos = new Vector2();
 
     /**
-     * Creates an input processor backed by a supplier for the active player controls.
+     * Creates an input processor backed by suppliers for the active player components.
      *
      * @param controlsSupplier returns the current cavern instance's player controls
+     * @param grappleSupplier returns the current cavern instance's player grapple state
+     * @param viewport used to convert mouse screen coordinates into tile/world coordinates
      */
-    public PlayerInputProcessor(Supplier<ControllableComponent> controlsSupplier) {
+    public PlayerInputProcessor(
+        Supplier<ControllableComponent> controlsSupplier,
+        Supplier<GrappleComponent> grappleSupplier,
+        Viewport viewport
+    ) {
         this.controlsSupplier = controlsSupplier;
+        this.grappleSupplier = grappleSupplier;
+        this.viewport = viewport;
+    }
+
+    @Override
+    public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+        if (button == Input.Buttons.RIGHT) {
+            touchWorldPos.set(screenX, screenY);
+            viewport.unproject(touchWorldPos);
+            grappleSupplier.get().requestGrapple(touchWorldPos.x, touchWorldPos.y);
+            return true;
+        }
+        return false;
     }
 
     @Override

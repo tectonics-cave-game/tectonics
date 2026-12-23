@@ -124,6 +124,14 @@ public class ControllableComponent implements Component {
         return cut;
     }
 
+    /** Clears jump timers and early-release cut flags (e.g. when a grapple pull starts). */
+    public void clearPendingJump() {
+        this.jumpBufferTimer = 0f;
+        this.coyoteTimer = 0f;
+        this.jumpHeld = false;
+        this.jumpCutRequested = false;
+    }
+
     public void stopMovingHorizontally() {
         this.left = false;
         this.right = false;

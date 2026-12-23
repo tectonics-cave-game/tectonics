@@ -49,6 +49,15 @@ While airborne, the player can accelerate left or right up to walking speed (`5.
 * **Stopping (no directional input):** `4.0` tiles/s² in the air (vs. `30.0` tiles/s² on the ground).
 * **Reversing direction:** `15.0` tiles/s² in the air (vs. `35.0` tiles/s² on the ground).
 
+### Grappling hook
+
+The player can throw a grappling hook in the direction of the mouse cursor (right-click) with a limited range:
+
+* **Targeting and misses:** Only solid terrain tiles within range can be grappled. If the hook hits no valid terrain (or the hit point is already immediately next to the player), nothing happens and no cooldown is triggered.
+* **Straight-line pull:** On a valid hit, gravity is temporarily suspended and the player is pulled straight toward the anchor point. The pull cannot be canceled or bent by movement or jump inputs until it releases.
+* **Release:** The hook releases when the player reaches the tile or if the pull is blocked or times out, after which normal gravity and movement rules resume.
+* **Cooldown:** The cooldown begins only after the hook releases, preventing immediate re-grappling.
+
 ## Tiles
 
 There are these kinds of tiles:

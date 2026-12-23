@@ -12,6 +12,7 @@ import game.tectonics.EntityBuilder;
 import game.tectonics.Mapper;
 import game.tectonics.components.CollisionComponent;
 import game.tectonics.components.ControllableComponent;
+import game.tectonics.components.GrappleComponent;
 import game.tectonics.systems.PhysicsSystem;
 
 /**
@@ -50,16 +51,34 @@ public class CavernInstance {
 
         // Create the static cavern physics fixture.
         // (Currently a placeholder, not the actual cavern physics.)
-        BodyDef cavernBodyDef = new BodyDef();
-        cavernBodyDef.position.set(new Vector2(0, 3));
-        Body cavernBody = world.createBody(cavernBodyDef);
-        PolygonShape cavernShape = new PolygonShape();
-        cavernShape.setAsBox(Cavern.MINIMUM_WIDTH_TILES, 3.0f);
-        
-        cavernBody.createFixture(cavernShape, 0.0f).setFriction(1.0f);
-        cavernShape.dispose();
+        addStaticBox(world, 0f, 3f, Cavern.MINIMUM_WIDTH_TILES, 3.0f, 1.0f);
+
+        // Temporary terrain fixtures for testing grappling (visible with ` debug overlay).
+        // Wall on the right (x: 28..29, y: 6..18), clear of the bat and zombie spawn points.
+        addStaticBox(world, 28.5f, 12.0f, 0.5f, 6.0f, 0.0f);
+        // Ceiling strip above player spawn (x: 8..18, y: 13..14; ~6.2 tiles above standing player).
+        addStaticBox(world, 13.0f, 13.5f, 5.0f, 0.5f, 0.0f);
+        // Raised platform on the left (x: 5..10, y: 9..10).
+        addStaticBox(world, 7.5f, 9.5f, 2.5f, 0.5f, 0.0f);
 
         return new CavernInstance(assets, cavern, world);
+    }
+
+    private static void addStaticBox(
+        World world,
+        float centerX,
+        float centerY,
+        float halfWidth,
+        float halfHeight,
+        float friction
+    ) {
+        BodyDef bodyDef = new BodyDef();
+        bodyDef.position.set(centerX, centerY);
+        Body body = world.createBody(bodyDef);
+        PolygonShape shape = new PolygonShape();
+        shape.setAsBox(halfWidth, halfHeight);
+        body.createFixture(shape, 0.0f).setFriction(friction);
+        shape.dispose();
     }
 
     public void update(float delta) {
@@ -76,6 +95,10 @@ public class CavernInstance {
 
     public ControllableComponent getPlayerControls() {
         return Mapper.controllable.get(player);
+    }
+
+    public GrappleComponent getPlayerGrapple() {
+        return Mapper.grapple.get(player);
     }
 
     public Cavern getCavern() { return cavern; }

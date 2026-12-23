@@ -17,7 +17,7 @@ import game.tectonics.systems.VisibleSystem;
 /**
  * The screen visible during gameplay.
  *
- * GameScreen is responsible for displaying the game world and setting up
+ * <p> GameScreen is responsible for displaying the game world and setting up
  * the input processor. Additionally, the render loop drives game updates.
  * However, it is not itself responsible for implementing any game logic
  * or asset loading.
@@ -74,8 +74,10 @@ public class GameScreen implements Screen {
             new InputMultiplexer(
                 new DebugInputProcessor(),
                 new PlayerInputProcessor(
-                    // Resolve controls per input event so resets don't leave input dead.
-                    () -> instance.getCavernInstance().getPlayerControls())));
+                    // Resolve components per input event so resets don't leave input dead.
+                    () -> instance.getCavernInstance().getPlayerControls(),
+                    () -> instance.getCavernInstance().getPlayerGrapple(),
+                    viewport)));
     }
 
     @Override

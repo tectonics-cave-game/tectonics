@@ -3,13 +3,23 @@ package game.tectonics.systems;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import game.tectonics.EntityBuilder;
 import game.tectonics.Mapper;
+import space.earlygrey.shapedrawer.ShapeDrawer;
 
 public class VisibleSystem {
+    private static final Color GRAPPLE_ROPE_COLOR = new Color(0.76f, 0.60f, 0.42f, 1f);
+    private static final float GRAPPLE_ROPE_WIDTH = EntityBuilder.PLAYER_HEIGHT / 8f;
+
     private final SpriteBatch spriteBatch;
+    private final Texture whitePixelTexture;
+    private final ShapeDrawer shapeDrawer;
 
     /**
      * Creates a renderer for visible entities. The active Ashley {@link Engine} is
@@ -17,6 +27,13 @@ public class VisibleSystem {
      */
     public VisibleSystem() {
         this.spriteBatch = new SpriteBatch();
+        // A white 1x1 pixel is used as a default texture for the shapedrawer
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(Color.WHITE);
+        pixmap.fill();
+        this.whitePixelTexture = new Texture(pixmap);
+        pixmap.dispose();
+        this.shapeDrawer = new ShapeDrawer(spriteBatch, new TextureRegion(whitePixelTexture));
     }
 
     /** render all entities that are visible and have a position in the given engine. */
@@ -25,6 +42,7 @@ public class VisibleSystem {
         updateControllableSpriteFacing(engine);
         spriteBatch.setProjectionMatrix(camera.combined);
         spriteBatch.begin();
+        renderGrappleLines(engine);
         for (Entity entity : engine.getEntitiesFor(Mapper.visibleFamily)) {
             var pos = Mapper.position.get(entity);
             var vis = Mapper.visible.get(entity);
@@ -45,9 +63,22 @@ public class VisibleSystem {
         spriteBatch.end();
     }
 
+    /** draws active grappling hook ropes behind entities using ShapeDrawer. */
+    private void renderGrappleLines(Engine engine) {
+        shapeDrawer.setColor(GRAPPLE_ROPE_COLOR);
+        for (Entity entity : engine.getEntitiesFor(Mapper.grappleFamily)) {
+            var grapple = Mapper.grapple.get(entity);
+            if (!grapple.isPulling()) {
+                continue;
+            }
+            var pos = Mapper.position.get(entity);
+            var anchor = grapple.getAnchor();
+            shapeDrawer.line(pos.x, pos.y, anchor.x, anchor.y, GRAPPLE_ROPE_WIDTH);
+        }
+    }
+
     /** advance animation timers for all animated entities. */
     private void updateAnimations(Engine engine, float delta) {
-    //private void updateAnimations(float delta) {
         for (Entity entity : engine.getEntitiesFor(Mapper.animatedFamily)) {
             var anim = Mapper.animated.get(entity);
             anim.update(delta);
@@ -96,7 +127,6 @@ public class VisibleSystem {
 
     /** make controllable sprites face the direction that they're trying to move. */
     private void updateControllableSpriteFacing(Engine engine) {
-    //private void updateControllableSpriteFacing() {
         for (Entity entity : engine.getEntitiesFor(Mapper.visibleControllable)) {
             var controls = Mapper.controllable.get(entity);
             var vis = Mapper.visible.get(entity);
@@ -111,5 +141,6 @@ public class VisibleSystem {
 
     public void dispose() {
         spriteBatch.dispose();
+        whitePixelTexture.dispose();
     }
 }
