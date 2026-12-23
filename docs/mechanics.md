@@ -20,8 +20,7 @@ The player may:
 
 Holding Shift while moving horizontally on the ground puts the player into a running state (standing still while holding Shift or being airborne does not count as running):
 
-* **Walk:** max speed `5.0` tiles/s, horizontal force `5.0`.
-* **Run:** max speed `7.0` tiles/s, horizontal force `6.0` (only accelerates past walking speed while grounded).
+* **Air:** only accelerates past walking speed while grounded.
 * **Releasing Shift:** on the ground, speed smoothly decelerates back down toward walking speed at `30.0` tiles/s². In the air, horizontal momentum above walking speed is maintained until landing.
 
 ### Coyote time
